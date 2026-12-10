@@ -5,8 +5,8 @@
     "pinyin": "líng",
     "desc": "Zero",
     "file": "0.wav",
-    "durationSec": 0.522,
-    "sizeBytes": 25098
+    "durationSec": 0.292,
+    "sizeBytes": 14058
   },
   {
     "key": "1",
@@ -14,8 +14,8 @@
     "pinyin": "yī",
     "desc": "One (Standard)",
     "file": "1.wav",
-    "durationSec": 0.497,
-    "sizeBytes": 23882
+    "durationSec": 0.267,
+    "sizeBytes": 12842
   },
   {
     "key": "2",
@@ -23,8 +23,8 @@
     "pinyin": "èr",
     "desc": "Two (Standard/Digits)",
     "file": "2.wav",
-    "durationSec": 0.534,
-    "sizeBytes": 25682
+    "durationSec": 0.304,
+    "sizeBytes": 14642
   },
   {
     "key": "2_liang",
@@ -32,8 +32,8 @@
     "pinyin": "liǎng",
     "desc": "Two (Before 百, 千, 万, 亿)",
     "file": "2_liang.wav",
-    "durationSec": 0.512,
-    "sizeBytes": 24624
+    "durationSec": 0.282,
+    "sizeBytes": 13584
   },
   {
     "key": "3",
@@ -41,8 +41,8 @@
     "pinyin": "sān",
     "desc": "Three",
     "file": "3.wav",
-    "durationSec": 0.579,
-    "sizeBytes": 27816
+    "durationSec": 0.349,
+    "sizeBytes": 16776
   },
   {
     "key": "4",
@@ -50,8 +50,8 @@
     "pinyin": "sì",
     "desc": "Four",
     "file": "4.wav",
-    "durationSec": 0.588,
-    "sizeBytes": 28256
+    "durationSec": 0.358,
+    "sizeBytes": 17216
   },
   {
     "key": "5",
@@ -59,8 +59,8 @@
     "pinyin": "wǔ",
     "desc": "Five",
     "file": "5.wav",
-    "durationSec": 0.521,
-    "sizeBytes": 25032
+    "durationSec": 0.291,
+    "sizeBytes": 13992
   },
   {
     "key": "6",
@@ -68,8 +68,8 @@
     "pinyin": "liù",
     "desc": "Six",
     "file": "6.wav",
-    "durationSec": 0.522,
-    "sizeBytes": 25082
+    "durationSec": 0.292,
+    "sizeBytes": 14042
   },
   {
     "key": "7",
@@ -77,8 +77,8 @@
     "pinyin": "qī",
     "desc": "Seven",
     "file": "7.wav",
-    "durationSec": 0.566,
-    "sizeBytes": 27198
+    "durationSec": 0.336,
+    "sizeBytes": 16158
   },
   {
     "key": "8",
@@ -86,8 +86,8 @@
     "pinyin": "bā",
     "desc": "Eight",
     "file": "8.wav",
-    "durationSec": 0.519,
-    "sizeBytes": 24940
+    "durationSec": 0.289,
+    "sizeBytes": 13900
   },
   {
     "key": "9",
@@ -95,8 +95,8 @@
     "pinyin": "jiǔ",
     "desc": "Nine",
     "file": "9.wav",
-    "durationSec": 0.52,
-    "sizeBytes": 25002
+    "durationSec": 0.29,
+    "sizeBytes": 13962
   },
   {
     "key": "10",
@@ -104,8 +104,8 @@
     "pinyin": "shí",
     "desc": "Ten",
     "file": "10.wav",
-    "durationSec": 0.608,
-    "sizeBytes": 29218
+    "durationSec": 0.378,
+    "sizeBytes": 18178
   },
   {
     "key": "100",
@@ -113,8 +113,8 @@
     "pinyin": "bǎi",
     "desc": "Hundred",
     "file": "100.wav",
-    "durationSec": 0.529,
-    "sizeBytes": 25434
+    "durationSec": 0.299,
+    "sizeBytes": 14394
   },
   {
     "key": "1000",
@@ -122,8 +122,8 @@
     "pinyin": "qiān",
     "desc": "Thousand",
     "file": "1000.wav",
-    "durationSec": 0.552,
-    "sizeBytes": 26532
+    "durationSec": 0.322,
+    "sizeBytes": 15492
   },
   {
     "key": "10000",
@@ -131,8 +131,8 @@
     "pinyin": "wàn",
     "desc": "Ten Thousand (Myriad)",
     "file": "10000.wav",
-    "durationSec": 0.533,
-    "sizeBytes": 25626
+    "durationSec": 0.303,
+    "sizeBytes": 14586
   },
   {
     "key": "100000000",
@@ -140,8 +140,8 @@
     "pinyin": "yì",
     "desc": "Hundred Million",
     "file": "100000000.wav",
-    "durationSec": 0.511,
-    "sizeBytes": 24566
+    "durationSec": 0.281,
+    "sizeBytes": 13526
   },
   {
     "key": "yao",
@@ -149,8 +149,8 @@
     "pinyin": "yāo",
     "desc": "One (Phone numbers / codes)",
     "file": "yao.wav",
-    "durationSec": 0.529,
-    "sizeBytes": 25440
+    "durationSec": 0.299,
+    "sizeBytes": 14400
   },
   {
     "key": "nian",
@@ -158,8 +158,8 @@
     "pinyin": "nián",
     "desc": "Year",
     "file": "nian.wav",
-    "durationSec": 0.525,
-    "sizeBytes": 25236
+    "durationSec": 0.295,
+    "sizeBytes": 14196
   },
   {
     "key": "yue",
@@ -167,8 +167,8 @@
     "pinyin": "yuè",
     "desc": "Month",
     "file": "yue.wav",
-    "durationSec": 0.525,
-    "sizeBytes": 25238
+    "durationSec": 0.295,
+    "sizeBytes": 14198
   },
   {
     "key": "hao",
@@ -176,8 +176,8 @@
     "pinyin": "hào",
     "desc": "Day (Spoken)",
     "file": "hao.wav",
-    "durationSec": 0.489,
-    "sizeBytes": 23528
+    "durationSec": 0.259,
+    "sizeBytes": 12488
   },
   {
     "key": "ri",
@@ -185,7 +185,7 @@
     "pinyin": "rì",
     "desc": "Day (Formal)",
     "file": "ri.wav",
-    "durationSec": 0.53,
-    "sizeBytes": 25476
+    "durationSec": 0.3,
+    "sizeBytes": 14436
   }
 ]

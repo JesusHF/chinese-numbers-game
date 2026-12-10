@@ -5,8 +5,8 @@
     "pinyin": "zero",
     "desc": "Zero",
     "file": "0.wav",
-    "durationSec": 0.513,
-    "sizeBytes": 24684
+    "durationSec": 0.283,
+    "sizeBytes": 13644
   },
   {
     "key": "1",
@@ -14,8 +14,8 @@
     "pinyin": "ichi",
     "desc": "One",
     "file": "1.wav",
-    "durationSec": 0.525,
-    "sizeBytes": 25246
+    "durationSec": 0.295,
+    "sizeBytes": 14206
   },
   {
     "key": "2",
@@ -23,8 +23,8 @@
     "pinyin": "ni",
     "desc": "Two",
     "file": "2.wav",
-    "durationSec": 0.369,
-    "sizeBytes": 17780
+    "durationSec": 0.14,
+    "sizeBytes": 6740
   },
   {
     "key": "3",
@@ -32,8 +32,8 @@
     "pinyin": "san",
     "desc": "Three",
     "file": "3.wav",
-    "durationSec": 0.455,
-    "sizeBytes": 21896
+    "durationSec": 0.225,
+    "sizeBytes": 10856
   },
   {
     "key": "4",
@@ -41,8 +41,8 @@
     "pinyin": "yon",
     "desc": "Four (Phone / dates)",
     "file": "4.wav",
-    "durationSec": 0.449,
-    "sizeBytes": 21612
+    "durationSec": 0.219,
+    "sizeBytes": 10572
   },
   {
     "key": "5",
@@ -50,8 +50,8 @@
     "pinyin": "go",
     "desc": "Five",
     "file": "5.wav",
-    "durationSec": 0.365,
-    "sizeBytes": 17558
+    "durationSec": 0.135,
+    "sizeBytes": 6518
   },
   {
     "key": "6",
@@ -59,8 +59,8 @@
     "pinyin": "roku",
     "desc": "Six",
     "file": "6.wav",
-    "durationSec": 0.452,
-    "sizeBytes": 21738
+    "durationSec": 0.222,
+    "sizeBytes": 10698
   },
   {
     "key": "7",
@@ -68,8 +68,8 @@
     "pinyin": "nana",
     "desc": "Seven",
     "file": "7.wav",
-    "durationSec": 0.45,
-    "sizeBytes": 21630
+    "durationSec": 0.22,
+    "sizeBytes": 10590
   },
   {
     "key": "8",
@@ -77,8 +77,8 @@
     "pinyin": "hachi",
     "desc": "Eight",
     "file": "8.wav",
-    "durationSec": 0.534,
-    "sizeBytes": 25668
+    "durationSec": 0.304,
+    "sizeBytes": 14628
   },
   {
     "key": "9",
@@ -86,8 +86,8 @@
     "pinyin": "kyū",
     "desc": "Nine",
     "file": "9.wav",
-    "durationSec": 0.453,
-    "sizeBytes": 21802
+    "durationSec": 0.223,
+    "sizeBytes": 10762
   },
   {
     "key": "10",
@@ -95,8 +95,8 @@
     "pinyin": "jū",
     "desc": "Ten",
     "file": "10.wav",
-    "durationSec": 0.491,
-    "sizeBytes": 23616
+    "durationSec": 0.261,
+    "sizeBytes": 12576
   },
   {
     "key": "100",
@@ -104,8 +104,8 @@
     "pinyin": "hyaku",
     "desc": "Hundred",
     "file": "100.wav",
-    "durationSec": 0.498,
-    "sizeBytes": 23936
+    "durationSec": 0.268,
+    "sizeBytes": 12896
   },
   {
     "key": "1000",
@@ -113,8 +113,8 @@
     "pinyin": "sen",
     "desc": "Thousand",
     "file": "1000.wav",
-    "durationSec": 0.495,
-    "sizeBytes": 23802
+    "durationSec": 0.265,
+    "sizeBytes": 12762
   },
   {
     "key": "10000",
@@ -122,8 +122,8 @@
     "pinyin": "man",
     "desc": "Ten Thousand",
     "file": "10000.wav",
-    "durationSec": 0.421,
-    "sizeBytes": 20242
+    "durationSec": 0.191,
+    "sizeBytes": 9202
   },
   {
     "key": "100000000",
@@ -131,8 +131,8 @@
     "pinyin": "oku",
     "desc": "Hundred Million",
     "file": "100000000.wav",
-    "durationSec": 0.494,
-    "sizeBytes": 23780
+    "durationSec": 0.265,
+    "sizeBytes": 12740
   },
   {
     "key": "300",
@@ -140,8 +140,8 @@
     "pinyin": "sanbyaku",
     "desc": "300 (sanbyaku)",
     "file": "300.wav",
-    "durationSec": 0.751,
-    "sizeBytes": 36110
+    "durationSec": 0.521,
+    "sizeBytes": 25070
   },
   {
     "key": "600",
@@ -149,8 +149,8 @@
     "pinyin": "roppyaku",
     "desc": "600 (roppyaku)",
     "file": "600.wav",
-    "durationSec": 0.716,
-    "sizeBytes": 34394
+    "durationSec": 0.486,
+    "sizeBytes": 23354
   },
   {
     "key": "800",
@@ -158,8 +158,8 @@
     "pinyin": "happyaku",
     "desc": "800 (happyaku)",
     "file": "800.wav",
-    "durationSec": 0.716,
-    "sizeBytes": 34404
+    "durationSec": 0.486,
+    "sizeBytes": 23364
   },
   {
     "key": "3000",
@@ -167,8 +167,8 @@
     "pinyin": "sanzen",
     "desc": "3000 (sanzen)",
     "file": "3000.wav",
-    "durationSec": 0.712,
-    "sizeBytes": 34210
+    "durationSec": 0.482,
+    "sizeBytes": 23170
   },
   {
     "key": "8000",
@@ -176,8 +176,8 @@
     "pinyin": "hassen",
     "desc": "8000 (hassen)",
     "file": "8000.wav",
-    "durationSec": 0.667,
-    "sizeBytes": 32048
+    "durationSec": 0.437,
+    "sizeBytes": 21008
   },
   {
     "key": "4_shi",
@@ -185,8 +185,8 @@
     "pinyin": "shi",
     "desc": "4 (shi, before 月/日)",
     "file": "4_shi.wav",
-    "durationSec": 0.405,
-    "sizeBytes": 19484
+    "durationSec": 0.175,
+    "sizeBytes": 8444
   },
   {
     "key": "7_shichi",
@@ -194,8 +194,8 @@
     "pinyin": "shichi",
     "desc": "7 (shichi, in dates)",
     "file": "7_shichi.wav",
-    "durationSec": 0.586,
-    "sizeBytes": 28186
+    "durationSec": 0.356,
+    "sizeBytes": 17146
   },
   {
     "key": "9_ku",
@@ -203,8 +203,8 @@
     "pinyin": "ku",
     "desc": "9 (ku, in dates)",
     "file": "9_ku.wav",
-    "durationSec": 0.294,
-    "sizeBytes": 14154
+    "durationSec": 0.064,
+    "sizeBytes": 3114
   },
   {
     "key": "no",
@@ -212,8 +212,8 @@
     "pinyin": "no",
     "desc": "Phone number chunk separator",
     "file": "no.wav",
-    "durationSec": 0.306,
-    "sizeBytes": 14714
+    "durationSec": 0.076,
+    "sizeBytes": 3674
   },
   {
     "key": "gatsu",
@@ -221,8 +221,8 @@
     "pinyin": "gatsu",
     "desc": "Month (月)",
     "file": "gatsu.wav",
-    "durationSec": 0.517,
-    "sizeBytes": 24858
+    "durationSec": 0.287,
+    "sizeBytes": 13818
   },
   {
     "key": "nichi",
@@ -230,8 +230,8 @@
     "pinyin": "nichi",
     "desc": "Day (日)",
     "file": "nichi.wav",
-    "durationSec": 0.592,
-    "sizeBytes": 28444
+    "durationSec": 0.362,
+    "sizeBytes": 17404
   },
   {
     "key": "nen",
@@ -239,8 +239,8 @@
     "pinyin": "nen",
     "desc": "Year (年)",
     "file": "nen.wav",
-    "durationSec": 0.474,
-    "sizeBytes": 22812
+    "durationSec": 0.244,
+    "sizeBytes": 11772
   },
   {
     "key": "tsuitachi",
@@ -248,8 +248,8 @@
     "pinyin": "tsuitachi",
     "desc": "1st",
     "file": "tsuitachi.wav",
-    "durationSec": 0.697,
-    "sizeBytes": 33498
+    "durationSec": 0.467,
+    "sizeBytes": 22458
   },
   {
     "key": "futsuka",
@@ -257,8 +257,8 @@
     "pinyin": "futsuka",
     "desc": "2nd",
     "file": "futsuka.wav",
-    "durationSec": 0.542,
-    "sizeBytes": 26046
+    "durationSec": 0.312,
+    "sizeBytes": 15006
   },
   {
     "key": "mikka",
@@ -266,8 +266,8 @@
     "pinyin": "mikka",
     "desc": "3rd",
     "file": "mikka.wav",
-    "durationSec": 0.568,
-    "sizeBytes": 27284
+    "durationSec": 0.338,
+    "sizeBytes": 16244
   },
   {
     "key": "yokka",
@@ -275,8 +275,8 @@
     "pinyin": "yokka",
     "desc": "4th",
     "file": "yokka.wav",
-    "durationSec": 0.565,
-    "sizeBytes": 27164
+    "durationSec": 0.335,
+    "sizeBytes": 16124
   },
   {
     "key": "itsuka",
@@ -284,8 +284,8 @@
     "pinyin": "itsuka",
     "desc": "5th",
     "file": "itsuka.wav",
-    "durationSec": 0.562,
-    "sizeBytes": 27014
+    "durationSec": 0.332,
+    "sizeBytes": 15974
   },
   {
     "key": "muika",
@@ -293,8 +293,8 @@
     "pinyin": "muika",
     "desc": "6th",
     "file": "muika.wav",
-    "durationSec": 0.588,
-    "sizeBytes": 28258
+    "durationSec": 0.358,
+    "sizeBytes": 17218
   },
   {
     "key": "nanoka",
@@ -302,8 +302,8 @@
     "pinyin": "nanoka",
     "desc": "7th",
     "file": "nanoka.wav",
-    "durationSec": 0.597,
-    "sizeBytes": 28720
+    "durationSec": 0.367,
+    "sizeBytes": 17680
   },
   {
     "key": "youka",
@@ -311,8 +311,8 @@
     "pinyin": "yōka",
     "desc": "8th",
     "file": "youka.wav",
-    "durationSec": 0.542,
-    "sizeBytes": 26066
+    "durationSec": 0.312,
+    "sizeBytes": 15026
   },
   {
     "key": "kokonoka",
@@ -320,8 +320,8 @@
     "pinyin": "kokonoka",
     "desc": "9th",
     "file": "kokonoka.wav",
-    "durationSec": 0.696,
-    "sizeBytes": 33448
+    "durationSec": 0.466,
+    "sizeBytes": 22408
   },
   {
     "key": "tooka",
@@ -329,8 +329,8 @@
     "pinyin": "tōka",
     "desc": "10th",
     "file": "tooka.wav",
-    "durationSec": 0.556,
-    "sizeBytes": 26746
+    "durationSec": 0.326,
+    "sizeBytes": 15706
   },
   {
     "key": "hatsuka",
@@ -338,7 +338,7 @@
     "pinyin": "hatsuka",
     "desc": "20th",
     "file": "hatsuka.wav",
-    "durationSec": 0.561,
-    "sizeBytes": 26974
+    "durationSec": 0.331,
+    "sizeBytes": 15934
   }
 ]

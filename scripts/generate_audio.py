@@ -20,8 +20,6 @@ import subprocess
 import tempfile
 import wave
 
-import edge_tts
-
 AUDIO_BASE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "../public/audio"))
 
 ZH_TOKENS = [
@@ -123,7 +121,7 @@ LANGS = {
 }
 
 
-def trim_and_fade_audio(input_wav_path, output_wav_path, threshold_ratio=0.02, pad_ms=115, fade_ms=10):
+def trim_and_fade_audio(input_wav_path, output_wav_path, threshold_ratio=0.02, pad_ms=0, fade_ms=10):
     with wave.open(input_wav_path, 'rb') as w:
         nchannels = w.getnchannels()
         sampwidth = w.getsampwidth()
@@ -178,6 +176,8 @@ def trim_and_fade_audio(input_wav_path, output_wav_path, threshold_ratio=0.02, p
 
 
 async def generate_voice_assets(language, voice_conf, tokens, temp_dir):
+    import edge_tts
+
     voice_id = voice_conf["id"]
     tts_voice = voice_conf["tts_voice"]
     output_dir = os.path.join(AUDIO_BASE_DIR, language, voice_id)
@@ -222,10 +222,46 @@ async def generate_voice_assets(language, voice_conf, tokens, temp_dir):
         json.dump(manifest, f, ensure_ascii=False, indent=2)
 
 
+def retrim_voice_assets(language, voice_conf, tokens):
+    """Re-trim existing WAV files in place with pad_ms=0 and refresh manifest metadata."""
+    voice_id = voice_conf["id"]
+    output_dir = os.path.join(AUDIO_BASE_DIR, language, voice_id)
+    if not os.path.isdir(output_dir):
+        print(f"Skipping missing directory: {output_dir}")
+        return
+
+    manifest = []
+    print(f"\n--- Retrimming {language}/{voice_id}: {voice_conf['name']} ---")
+
+    for item in tokens:
+        key = item["key"]
+        final_wav = os.path.join(output_dir, f"{key}.wav")
+        if not os.path.exists(final_wav):
+            print(f"  ! Missing {final_wav}, skipping")
+            continue
+
+        duration = trim_and_fade_audio(final_wav, final_wav, pad_ms=0)
+        manifest.append({
+            "key": key,
+            "char": item["char"],
+            "pinyin": item["pinyin"],
+            "desc": item["desc"],
+            "file": f"{key}.wav",
+            "durationSec": round(duration, 3),
+            "sizeBytes": os.path.getsize(final_wav),
+        })
+        print(f"  ✓ [{language}/{voice_id}] {key:>9} ({item['pinyin']}) -> {duration:.3f}s")
+
+    manifest_path = os.path.join(output_dir, "manifest.json")
+    with open(manifest_path, "w", encoding="utf-8") as f:
+        json.dump(manifest, f, ensure_ascii=False, indent=2)
+
+
 async def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--lang", choices=["all", *LANGS], default="all")
     parser.add_argument("--voice", help="Generate only this voice id (requires --lang, not 'all')")
+    parser.add_argument("--retrim", action="store_true", help="Re-trim existing WAV files in place with pad_ms=0")
     args = parser.parse_args()
 
     if args.voice and args.lang == "all":
@@ -240,9 +276,12 @@ async def main():
         for voice_conf in lang_conf["voices"]:
             if args.voice and args.voice != voice_conf["id"]:
                 continue
-            await generate_voice_assets(lang_id, voice_conf, lang_conf["tokens"], temp_dir)
+            if args.retrim:
+                retrim_voice_assets(lang_id, voice_conf, lang_conf["tokens"])
+            else:
+                await generate_voice_assets(lang_id, voice_conf, lang_conf["tokens"], temp_dir)
 
-    print("\nAll requested audio assets generated successfully!")
+    print("\nAll requested audio assets processed successfully!")
 
 
 if __name__ == "__main__":
