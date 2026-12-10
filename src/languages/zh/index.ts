@@ -32,6 +32,7 @@ export const chineseLanguage: LanguageDefinition = {
     visualAidLabel: 'Easy mode visual aid:',
     audioOnlyLabel: 'Strict Audio-Only • Listen closely and type the number',
     inputPlaceholder: '例如 523',
+    dateInputPlaceholder: '例如 02-15',
     correctLabel: '很好！',
     incorrectLabel: '不对',
   },

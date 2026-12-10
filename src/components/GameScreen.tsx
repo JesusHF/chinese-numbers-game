@@ -212,7 +212,11 @@ export const GameScreen: React.FC<GameScreenProps> = ({
                 type="text"
                 value={userInput}
                 onChange={(e) => setUserInput(e.target.value)}
-                placeholder={lang.uiText.inputPlaceholder}
+                placeholder={
+                  settings.numberType === 'date'
+                    ? lang.uiText.dateInputPlaceholder
+                    : lang.uiText.inputPlaceholder
+                }
                 autoFocus
                 className="w-full text-center font-mono font-bold text-3xl py-4 bg-stone-900 border-2 border-stone-700 focus:border-red-500 rounded-2xl text-stone-100 placeholder:text-stone-600 focus:outline-none transition-colors"
               />
