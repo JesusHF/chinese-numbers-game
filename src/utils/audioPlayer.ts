@@ -1,6 +1,28 @@
 import { LanguageId } from '../types/language';
 
-class AudioPlayer {
+export const DEFAULT_TOKEN_GAP_MS = 0;
+export const MIN_TOKEN_GAP_MS = 0;
+export const MAX_TOKEN_GAP_MS = 250;
+export const TOKEN_GAP_STORAGE_KEY = 'cng_token_gap_ms';
+
+/** Clamps a token gap duration (in ms) to the supported [0, 250] range. */
+export function clampTokenGapMs(value: number): number {
+  if (!Number.isFinite(value)) return DEFAULT_TOKEN_GAP_MS;
+  return Math.min(MAX_TOKEN_GAP_MS, Math.max(MIN_TOKEN_GAP_MS, Math.round(value)));
+}
+
+function loadStoredTokenGapMs(): number {
+  if (typeof window === 'undefined') return DEFAULT_TOKEN_GAP_MS;
+  try {
+    const raw = window.localStorage.getItem(TOKEN_GAP_STORAGE_KEY);
+    if (raw === null) return DEFAULT_TOKEN_GAP_MS;
+    return clampTokenGapMs(Number(raw));
+  } catch {
+    return DEFAULT_TOKEN_GAP_MS;
+  }
+}
+
+export class AudioPlayer {
   private ctx: AudioContext | null = null;
   // Caches: `${languageId}/${voiceId}` -> (tokenKey -> AudioBuffer)
   private voiceCaches: Map<string, Map<string, AudioBuffer>> = new Map();
@@ -8,6 +30,24 @@ class AudioPlayer {
   private activeSources: AudioBufferSourceNode[] = [];
   private isPlaying: boolean = false;
   private playTimeoutId: number | null = null;
+  private tokenGapMs: number = loadStoredTokenGapMs();
+
+  public getTokenGapMs(): number {
+    return this.tokenGapMs;
+  }
+
+  public setTokenGapMs(ms: number): number {
+    const clamped = clampTokenGapMs(ms);
+    this.tokenGapMs = clamped;
+    if (typeof window !== 'undefined') {
+      try {
+        window.localStorage.setItem(TOKEN_GAP_STORAGE_KEY, String(clamped));
+      } catch {
+        // Ignore storage errors (e.g. private browsing / quota)
+      }
+    }
+    return clamped;
+  }
 
   public async init(): Promise<void> {
     if (!this.ctx) {
@@ -60,7 +100,7 @@ class AudioPlayer {
 
   public stop(): void {
     if (this.playTimeoutId !== null) {
-      window.clearTimeout(this.playTimeoutId);
+      globalThis.clearTimeout(this.playTimeoutId);
       this.playTimeoutId = null;
     }
     for (const src of this.activeSources) {
@@ -80,7 +120,8 @@ class AudioPlayer {
     speed: number = 1.0,
     languageId: LanguageId = 'zh',
     voiceId: string = 'xiaoxiao',
-    onEnded?: () => void
+    onEnded?: () => void,
+    tokenGapMs?: number
   ): Promise<void> {
     const cacheKey = `${languageId}/${voiceId}`;
     await this.preloadVoice(languageId, voiceId);
@@ -93,9 +134,11 @@ class AudioPlayer {
 
     this.isPlaying = true;
     let currentTime = this.ctx.currentTime + 0.05;
-    const standardGapSec = 0.02 / speed;
+    const gapMs = clampTokenGapMs(tokenGapMs ?? this.tokenGapMs);
+    const standardGapSec = (gapMs / 1000.0) / speed;
 
-    for (const item of tokens) {
+    for (let i = 0; i < tokens.length; i++) {
+      const item = tokens[i];
       if (typeof item === 'object' && 'pause' in item) {
         currentTime += (item.pause / 1000.0) / speed;
         continue;
@@ -116,14 +159,20 @@ class AudioPlayer {
       this.activeSources.push(source);
 
       const duration = buffer.duration / speed;
-      currentTime += duration + standardGapSec;
+      currentTime += duration;
+
+      // Only add inter-token gap between consecutive audio tokens without an explicit { pause }
+      const nextItem = tokens[i + 1];
+      if (typeof nextItem === 'string') {
+        currentTime += standardGapSec;
+      }
     }
 
     const totalDurationMs = Math.max(0, (currentTime - this.ctx.currentTime) * 1000);
-    this.playTimeoutId = window.setTimeout(() => {
+    this.playTimeoutId = globalThis.setTimeout(() => {
       this.isPlaying = false;
       if (onEnded) onEnded();
-    }, totalDurationMs);
+    }, totalDurationMs) as unknown as number;
   }
 
   public getIsPlaying(): boolean {
