@@ -1,16 +1,70 @@
-import React from 'react';
-import { Volume2 } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { Play, RotateCcw, Volume2 } from 'lucide-react';
 import { GameSettings } from '../types/game';
 import { LanguageId } from '../types/language';
 import { LANGUAGES, getLanguage } from '../languages';
+import { convertClassicNumber } from '../languages/zh/classicMode';
+import { convertJapaneseClassicNumber } from '../languages/ja/classicMode';
+import {
+  audioPlayer,
+  DEFAULT_TOKEN_GAP_MS,
+  MAX_TOKEN_GAP_MS,
+  MIN_TOKEN_GAP_MS,
+} from '../utils/audioPlayer';
 
 interface HeaderProps {
   settings: GameSettings;
   onLanguageChange: (langId: LanguageId) => void;
+  tokenGapMs: number;
+  onTokenGapChange: (gapMs: number) => void;
 }
 
-export const Header: React.FC<HeaderProps> = ({ settings, onLanguageChange }) => {
+export const Header: React.FC<HeaderProps> = ({
+  settings,
+  onLanguageChange,
+  tokenGapMs,
+  onTokenGapChange,
+}) => {
+  const [isGapOpen, setIsGapOpen] = useState(false);
+  const popoverRef = useRef<HTMLDivElement>(null);
   const lang = getLanguage(settings.language);
+
+  useEffect(() => {
+    if (!isGapOpen) return;
+
+    const handlePointerDown = (e: MouseEvent) => {
+      if (popoverRef.current && !popoverRef.current.contains(e.target as Node)) {
+        setIsGapOpen(false);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setIsGapOpen(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handlePointerDown);
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      window.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [isGapOpen]);
+
+  const handleTest4321 = () => {
+    const sample =
+      settings.language === 'ja'
+        ? convertJapaneseClassicNumber(4321)
+        : convertClassicNumber(4321);
+    audioPlayer.playTokens(
+      sample.audioTokens,
+      1.0,
+      settings.language,
+      settings.voice,
+      undefined,
+      tokenGapMs
+    );
+  };
 
   // Dynamic accent colors per language
   const accentFrom = settings.language === 'ja' ? 'from-rose-600' : 'from-red-600';
@@ -54,9 +108,67 @@ export const Header: React.FC<HeaderProps> = ({ settings, onLanguageChange }) =>
             })}
           </select>
 
-          <div className="flex items-center space-x-1.5 bg-stone-800/80 border border-stone-700/60 px-3 py-1.5 rounded-lg text-xs text-stone-400">
-            <Volume2 className="w-3.5 h-3.5 text-amber-400" />
-            <span>24kHz Zero-Latency Audio</span>
+          <div className="relative" ref={popoverRef}>
+            <button
+              type="button"
+              onClick={() => setIsGapOpen((prev) => !prev)}
+              aria-expanded={isGapOpen}
+              aria-label="Audio token gap settings"
+              className="flex items-center space-x-1.5 bg-stone-800/80 hover:bg-stone-800 border border-stone-700/60 hover:border-stone-600 px-3 py-1.5 rounded-lg text-xs text-stone-400 hover:text-stone-200 transition-colors cursor-pointer"
+            >
+              <Volume2 className="w-3.5 h-3.5 text-amber-400" />
+              <span>24kHz Zero-Latency Audio</span>
+            </button>
+
+            {isGapOpen && (
+              <div className="absolute right-0 mt-2 w-72 rounded-xl border border-stone-700 bg-stone-900/95 p-4 shadow-2xl backdrop-blur z-50 space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold text-stone-200">
+                    Audio Token Gap
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => onTokenGapChange(DEFAULT_TOKEN_GAP_MS)}
+                    className="inline-flex items-center space-x-1 text-[11px] text-stone-400 hover:text-stone-200 transition-colors"
+                    title="Reset to 0ms"
+                  >
+                    <RotateCcw className="w-3 h-3" />
+                    <span>Reset</span>
+                  </button>
+                </div>
+
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="text-stone-400">Gap between tokens</span>
+                    <span className="font-mono font-semibold text-amber-400">
+                      {tokenGapMs} ms
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    min={MIN_TOKEN_GAP_MS}
+                    max={MAX_TOKEN_GAP_MS}
+                    step={5}
+                    value={tokenGapMs}
+                    onChange={(e) => onTokenGapChange(Number(e.target.value))}
+                    className="w-full accent-amber-500 cursor-pointer"
+                  />
+                  <div className="flex justify-between text-[10px] text-stone-500 font-mono">
+                    <span>0ms (Seamless)</span>
+                    <span>250ms (Original)</span>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleTest4321}
+                  className="w-full py-2 px-3 rounded-lg bg-stone-800 hover:bg-stone-700 border border-stone-700 text-xs font-medium text-stone-100 flex items-center justify-center space-x-1.5 transition-colors cursor-pointer"
+                >
+                  <Play className="w-3.5 h-3.5 text-amber-400 fill-current" />
+                  <span>Test (4321)</span>
+                </button>
+              </div>
+            )}
           </div>
         </div>
       </div>

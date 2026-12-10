@@ -30,6 +30,12 @@ export const App: React.FC = () => {
   const [questions, setQuestions] = useState<Question[]>([]);
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [results, setResults] = useState<UserAnswerResult[]>([]);
+  const [tokenGapMs, setTokenGapMs] = useState<number>(() => audioPlayer.getTokenGapMs());
+
+  const handleTokenGapChange = (nextGapMs: number) => {
+    const persisted = audioPlayer.setTokenGapMs(nextGapMs);
+    setTokenGapMs(persisted);
+  };
 
   const handleLanguageChange = (langId: LanguageId) => {
     const lang = getLanguage(langId);
@@ -77,7 +83,12 @@ export const App: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-stone-900 text-stone-100 flex flex-col font-sans">
-      <Header settings={settings} onLanguageChange={handleLanguageChange} />
+      <Header
+        settings={settings}
+        onLanguageChange={handleLanguageChange}
+        tokenGapMs={tokenGapMs}
+        onTokenGapChange={handleTokenGapChange}
+      />
 
       <main className="flex-1 flex flex-col justify-center">
         {screen === 'setup' && (
