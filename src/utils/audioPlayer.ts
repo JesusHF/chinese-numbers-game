@@ -1,11 +1,11 @@
 import { LanguageId } from '../types/language';
 
-export const DEFAULT_TOKEN_GAP_MS = 0;
+export const DEFAULT_TOKEN_GAP_MS = 5;
 export const MIN_TOKEN_GAP_MS = 0;
 export const MAX_TOKEN_GAP_MS = 250;
 export const TOKEN_GAP_STORAGE_KEY = 'cng_token_gap_ms';
 
-export const DEFAULT_WORD_GAP_MS = 0;
+export const DEFAULT_WORD_GAP_MS = 50;
 export const MIN_WORD_GAP_MS = 0;
 export const MAX_WORD_GAP_MS = 500;
 export const WORD_GAP_STORAGE_KEY = 'cng_word_gap_ms';

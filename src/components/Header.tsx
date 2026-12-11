@@ -141,7 +141,7 @@ export const Header: React.FC<HeaderProps> = ({
                       onWordGapChange(DEFAULT_WORD_GAP_MS);
                     }}
                     className="inline-flex items-center space-x-1 text-[11px] text-stone-400 hover:text-stone-200 transition-colors"
-                    title="Reset both gaps to 0ms"
+                    title="Reset to defaults (5ms / 50ms)"
                   >
                     <RotateCcw className="w-3 h-3" />
                     <span>Reset</span>
@@ -150,7 +150,7 @@ export const Header: React.FC<HeaderProps> = ({
 
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="text-stone-400">Counter gap (within word)</span>
+                    <span className="text-stone-400">Counter gap</span>
                     <span className="font-mono font-semibold text-amber-400">
                       {tokenGapMs} ms
                     </span>
@@ -172,7 +172,7 @@ export const Header: React.FC<HeaderProps> = ({
 
                 <div className="space-y-1.5 border-t border-stone-800 pt-3">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="text-stone-400">Word gap (4000 / 300 / 20 / 1)</span>
+                    <span className="text-stone-400">Word gap</span>
                     <span className="font-mono font-semibold text-amber-400">
                       {wordGapMs} ms
                     </span>
