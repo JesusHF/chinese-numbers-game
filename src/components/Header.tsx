@@ -8,8 +8,11 @@ import { convertJapaneseClassicNumber } from '../languages/ja/classicMode';
 import {
   audioPlayer,
   DEFAULT_TOKEN_GAP_MS,
+  DEFAULT_WORD_GAP_MS,
   MAX_TOKEN_GAP_MS,
+  MAX_WORD_GAP_MS,
   MIN_TOKEN_GAP_MS,
+  MIN_WORD_GAP_MS,
 } from '../utils/audioPlayer';
 
 interface HeaderProps {
@@ -17,6 +20,8 @@ interface HeaderProps {
   onLanguageChange: (langId: LanguageId) => void;
   tokenGapMs: number;
   onTokenGapChange: (gapMs: number) => void;
+  wordGapMs: number;
+  onWordGapChange: (gapMs: number) => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -24,6 +29,8 @@ export const Header: React.FC<HeaderProps> = ({
   onLanguageChange,
   tokenGapMs,
   onTokenGapChange,
+  wordGapMs,
+  onWordGapChange,
 }) => {
   const [isGapOpen, setIsGapOpen] = useState(false);
   const popoverRef = useRef<HTMLDivElement>(null);
@@ -62,7 +69,8 @@ export const Header: React.FC<HeaderProps> = ({
       settings.language,
       settings.voice,
       undefined,
-      tokenGapMs
+      tokenGapMs,
+      wordGapMs
     );
   };
 
@@ -121,16 +129,19 @@ export const Header: React.FC<HeaderProps> = ({
             </button>
 
             {isGapOpen && (
-              <div className="absolute right-0 mt-2 w-72 rounded-xl border border-stone-700 bg-stone-900/95 p-4 shadow-2xl backdrop-blur z-50 space-y-3">
+              <div className="absolute right-0 mt-2 w-72 rounded-xl border border-stone-700 bg-stone-900/95 p-4 shadow-2xl backdrop-blur z-50 space-y-3.5">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-semibold text-stone-200">
-                    Audio Token Gap
+                    Audio Timing
                   </span>
                   <button
                     type="button"
-                    onClick={() => onTokenGapChange(DEFAULT_TOKEN_GAP_MS)}
+                    onClick={() => {
+                      onTokenGapChange(DEFAULT_TOKEN_GAP_MS);
+                      onWordGapChange(DEFAULT_WORD_GAP_MS);
+                    }}
                     className="inline-flex items-center space-x-1 text-[11px] text-stone-400 hover:text-stone-200 transition-colors"
-                    title="Reset to 0ms"
+                    title="Reset both gaps to 0ms"
                   >
                     <RotateCcw className="w-3 h-3" />
                     <span>Reset</span>
@@ -139,7 +150,7 @@ export const Header: React.FC<HeaderProps> = ({
 
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="text-stone-400">Gap between tokens</span>
+                    <span className="text-stone-400">Counter gap (within word)</span>
                     <span className="font-mono font-semibold text-amber-400">
                       {tokenGapMs} ms
                     </span>
@@ -156,6 +167,28 @@ export const Header: React.FC<HeaderProps> = ({
                   <div className="flex justify-between text-[10px] text-stone-500 font-mono">
                     <span>0ms (Seamless)</span>
                     <span>250ms (Original)</span>
+                  </div>
+                </div>
+
+                <div className="space-y-1.5 border-t border-stone-800 pt-3">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="text-stone-400">Word gap (4000 / 300 / 20 / 1)</span>
+                    <span className="font-mono font-semibold text-amber-400">
+                      {wordGapMs} ms
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    min={MIN_WORD_GAP_MS}
+                    max={MAX_WORD_GAP_MS}
+                    step={10}
+                    value={wordGapMs}
+                    onChange={(e) => onWordGapChange(Number(e.target.value))}
+                    className="w-full accent-amber-500 cursor-pointer"
+                  />
+                  <div className="flex justify-between text-[10px] text-stone-500 font-mono">
+                    <span>0ms</span>
+                    <span>500ms</span>
                   </div>
                 </div>
 

@@ -2,9 +2,13 @@ import { describe, it, expect, vi } from 'vitest';
 import {
   AudioPlayer,
   clampTokenGapMs,
+  clampWordGapMs,
   DEFAULT_TOKEN_GAP_MS,
+  DEFAULT_WORD_GAP_MS,
   MAX_TOKEN_GAP_MS,
+  MAX_WORD_GAP_MS,
   MIN_TOKEN_GAP_MS,
+  MIN_WORD_GAP_MS,
 } from './audioPlayer';
 
 function createMockPlayer(durations: Record<string, number>) {
@@ -95,11 +99,42 @@ describe('AudioPlayer.playTokens', () => {
     expect(scheduled[2].startTime).toBeCloseTo(1.475, 5);
   });
 
-  it('persists clamped tokenGapMs via setTokenGapMs', () => {
+  it('persists clamped tokenGapMs and wordGapMs via setters', () => {
     const player = new AudioPlayer();
     expect(player.setTokenGapMs(300)).toBe(250);
     expect(player.getTokenGapMs()).toBe(250);
     expect(player.setTokenGapMs(0)).toBe(0);
     expect(player.getTokenGapMs()).toBe(0);
+
+    expect(clampWordGapMs(-5)).toBe(MIN_WORD_GAP_MS);
+    expect(clampWordGapMs(Number.NaN)).toBe(DEFAULT_WORD_GAP_MS);
+    expect(player.setWordGapMs(700)).toBe(MAX_WORD_GAP_MS);
+    expect(player.getWordGapMs()).toBe(500);
+    expect(player.setWordGapMs(120)).toBe(120);
+    expect(player.getWordGapMs()).toBe(120);
+  });
+
+  it('applies tokenGapMs before counters and wordGapMs between separate words (4321)', async () => {
+    const { player, scheduled } = createMockPlayer({
+      '4': 0.2,
+      '1000': 0.2,
+      '300': 0.4,
+      '2': 0.15,
+      '10': 0.2,
+      '1': 0.25,
+    });
+
+    // 4321 in Japanese: ['4', '1000', '300', '2', '10', '1']
+    // tokenGapMs = 50ms (0.05s) before '1000' and '10'; wordGapMs = 300ms (0.3s) before '300', '2', '1'
+    await player.playTokens(['4', '1000', '300', '2', '10', '1'], 1.0, 'ja', 'nanami', undefined, 50, 300);
+    player.stop();
+
+    expect(scheduled).toHaveLength(6);
+    expect(scheduled[0].startTime).toBeCloseTo(1.05, 5);   // '4'
+    expect(scheduled[1].startTime).toBeCloseTo(1.30, 5);   // 1.05 + 0.2 + 0.05 (tokenGap)
+    expect(scheduled[2].startTime).toBeCloseTo(1.80, 5);   // 1.30 + 0.2 + 0.30 (wordGap)
+    expect(scheduled[3].startTime).toBeCloseTo(2.50, 5);   // 1.80 + 0.4 + 0.30 (wordGap)
+    expect(scheduled[4].startTime).toBeCloseTo(2.70, 5);   // 2.50 + 0.15 + 0.05 (tokenGap)
+    expect(scheduled[5].startTime).toBeCloseTo(3.20, 5);   // 2.70 + 0.2 + 0.30 (wordGap)
   });
 });

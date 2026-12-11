@@ -31,10 +31,16 @@ export const App: React.FC = () => {
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [results, setResults] = useState<UserAnswerResult[]>([]);
   const [tokenGapMs, setTokenGapMs] = useState<number>(() => audioPlayer.getTokenGapMs());
+  const [wordGapMs, setWordGapMs] = useState<number>(() => audioPlayer.getWordGapMs());
 
   const handleTokenGapChange = (nextGapMs: number) => {
     const persisted = audioPlayer.setTokenGapMs(nextGapMs);
     setTokenGapMs(persisted);
+  };
+
+  const handleWordGapChange = (nextGapMs: number) => {
+    const persisted = audioPlayer.setWordGapMs(nextGapMs);
+    setWordGapMs(persisted);
   };
 
   const handleLanguageChange = (langId: LanguageId) => {
@@ -88,6 +94,8 @@ export const App: React.FC = () => {
         onLanguageChange={handleLanguageChange}
         tokenGapMs={tokenGapMs}
         onTokenGapChange={handleTokenGapChange}
+        wordGapMs={wordGapMs}
+        onWordGapChange={handleWordGapChange}
       />
 
       <main className="flex-1 flex flex-col justify-center">

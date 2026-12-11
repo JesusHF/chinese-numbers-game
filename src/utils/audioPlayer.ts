@@ -5,20 +5,45 @@ export const MIN_TOKEN_GAP_MS = 0;
 export const MAX_TOKEN_GAP_MS = 250;
 export const TOKEN_GAP_STORAGE_KEY = 'cng_token_gap_ms';
 
-/** Clamps a token gap duration (in ms) to the supported [0, 250] range. */
-export function clampTokenGapMs(value: number): number {
-  if (!Number.isFinite(value)) return DEFAULT_TOKEN_GAP_MS;
-  return Math.min(MAX_TOKEN_GAP_MS, Math.max(MIN_TOKEN_GAP_MS, Math.round(value)));
+export const DEFAULT_WORD_GAP_MS = 0;
+export const MIN_WORD_GAP_MS = 0;
+export const MAX_WORD_GAP_MS = 500;
+export const WORD_GAP_STORAGE_KEY = 'cng_word_gap_ms';
+
+const COUNTER_TOKENS = new Set([
+  '10', '100', '1000', '10000', '100000000',
+  'nen', 'gatsu', 'nichi',
+  'nian', 'yue', 'hao', 'ri',
+]);
+
+/** Returns true when `token` is a counter/unit that attaches to the preceding token. */
+export function isCounterToken(token: string): boolean {
+  return COUNTER_TOKENS.has(token);
 }
 
-function loadStoredTokenGapMs(): number {
-  if (typeof window === 'undefined') return DEFAULT_TOKEN_GAP_MS;
+function clampMs(value: number, min: number, max: number, fallback: number): number {
+  if (!Number.isFinite(value)) return fallback;
+  return Math.min(max, Math.max(min, Math.round(value)));
+}
+
+/** Clamps a token gap duration (in ms) to the supported [0, 250] range. */
+export function clampTokenGapMs(value: number): number {
+  return clampMs(value, MIN_TOKEN_GAP_MS, MAX_TOKEN_GAP_MS, DEFAULT_TOKEN_GAP_MS);
+}
+
+/** Clamps a word gap duration (in ms) to the supported [0, 500] range. */
+export function clampWordGapMs(value: number): number {
+  return clampMs(value, MIN_WORD_GAP_MS, MAX_WORD_GAP_MS, DEFAULT_WORD_GAP_MS);
+}
+
+function loadStoredMs(key: string, clamp: (v: number) => number, fallback: number): number {
+  if (typeof window === 'undefined') return fallback;
   try {
-    const raw = window.localStorage.getItem(TOKEN_GAP_STORAGE_KEY);
-    if (raw === null) return DEFAULT_TOKEN_GAP_MS;
-    return clampTokenGapMs(Number(raw));
+    const raw = window.localStorage.getItem(key);
+    if (raw === null) return fallback;
+    return clamp(Number(raw));
   } catch {
-    return DEFAULT_TOKEN_GAP_MS;
+    return fallback;
   }
 }
 
@@ -30,7 +55,8 @@ export class AudioPlayer {
   private activeSources: AudioBufferSourceNode[] = [];
   private isPlaying: boolean = false;
   private playTimeoutId: number | null = null;
-  private tokenGapMs: number = loadStoredTokenGapMs();
+  private tokenGapMs: number = loadStoredMs(TOKEN_GAP_STORAGE_KEY, clampTokenGapMs, DEFAULT_TOKEN_GAP_MS);
+  private wordGapMs: number = loadStoredMs(WORD_GAP_STORAGE_KEY, clampWordGapMs, DEFAULT_WORD_GAP_MS);
 
   public getTokenGapMs(): number {
     return this.tokenGapMs;
@@ -39,14 +65,29 @@ export class AudioPlayer {
   public setTokenGapMs(ms: number): number {
     const clamped = clampTokenGapMs(ms);
     this.tokenGapMs = clamped;
+    this.persistMs(TOKEN_GAP_STORAGE_KEY, clamped);
+    return clamped;
+  }
+
+  public getWordGapMs(): number {
+    return this.wordGapMs;
+  }
+
+  public setWordGapMs(ms: number): number {
+    const clamped = clampWordGapMs(ms);
+    this.wordGapMs = clamped;
+    this.persistMs(WORD_GAP_STORAGE_KEY, clamped);
+    return clamped;
+  }
+
+  private persistMs(key: string, value: number): void {
     if (typeof window !== 'undefined') {
       try {
-        window.localStorage.setItem(TOKEN_GAP_STORAGE_KEY, String(clamped));
+        window.localStorage.setItem(key, String(value));
       } catch {
         // Ignore storage errors (e.g. private browsing / quota)
       }
     }
-    return clamped;
   }
 
   public async init(): Promise<void> {
@@ -121,7 +162,8 @@ export class AudioPlayer {
     languageId: LanguageId = 'zh',
     voiceId: string = 'xiaoxiao',
     onEnded?: () => void,
-    tokenGapMs?: number
+    tokenGapMs?: number,
+    wordGapMs?: number
   ): Promise<void> {
     const cacheKey = `${languageId}/${voiceId}`;
     await this.preloadVoice(languageId, voiceId);
@@ -134,8 +176,10 @@ export class AudioPlayer {
 
     this.isPlaying = true;
     let currentTime = this.ctx.currentTime + 0.05;
-    const gapMs = clampTokenGapMs(tokenGapMs ?? this.tokenGapMs);
-    const standardGapSec = (gapMs / 1000.0) / speed;
+    const resolvedTokenGapMs = clampTokenGapMs(tokenGapMs ?? this.tokenGapMs);
+    const resolvedWordGapMs = clampWordGapMs(wordGapMs ?? this.wordGapMs);
+    const tokenGapSec = (resolvedTokenGapMs / 1000.0) / speed;
+    const wordGapSec = (resolvedWordGapMs / 1000.0) / speed;
 
     for (let i = 0; i < tokens.length; i++) {
       const item = tokens[i];
@@ -161,10 +205,10 @@ export class AudioPlayer {
       const duration = buffer.duration / speed;
       currentTime += duration;
 
-      // Only add inter-token gap between consecutive audio tokens without an explicit { pause }
+      // Apply tokenGapSec before counters/units (within a word), and wordGapSec between separate words
       const nextItem = tokens[i + 1];
       if (typeof nextItem === 'string') {
-        currentTime += standardGapSec;
+        currentTime += isCounterToken(nextItem) ? tokenGapSec : wordGapSec;
       }
     }
 
