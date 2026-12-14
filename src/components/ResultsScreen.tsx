@@ -90,19 +90,20 @@ export const ResultsScreen: React.FC<ResultsScreenProps> = ({
 
         <div className="divide-y divide-stone-800">
           {results.map((res) => (
-            <div key={res.question.id} className="py-3.5 flex items-center justify-between">
-              <div className="flex items-center space-x-3">
+            <div key={res.question.id} className="py-3.5 flex items-center justify-between gap-4">
+              <div className="flex items-start space-x-3">
                 {res.isCorrect ? (
-                  <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
+                  <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" />
                 ) : (
-                  <XCircle className="w-5 h-5 text-red-400 shrink-0" />
+                  <XCircle className="w-5 h-5 text-red-400 shrink-0 mt-0.5" />
                 )}
-                <div>
-                  <div className="flex items-center space-x-2">
-                    <span className="font-bold text-stone-100">{res.question.displayLabel}</span>
-                    <span className="text-xs text-amber-400 font-medium">({res.question.pinyin})</span>
-                    <span className="chinese-font text-xs text-stone-300">[{res.question.hanzi}]</span>
-                  </div>
+                <div className="space-y-0.5">
+                  <div className="text-base font-bold text-stone-100">{res.question.displayLabel}</div>
+                  <div className="chinese-font text-base text-stone-200">{res.question.hanzi}</div>
+                  <div className="text-xs text-amber-400 font-medium">{res.question.pinyin}</div>
+                  {res.question.breakdown && (
+                    <div className="text-xs text-stone-400">{res.question.breakdown}</div>
+                  )}
                   {!res.isCorrect && (
                     <div className="text-xs text-red-400">
                       You typed: <span className="font-mono">{res.userAnswer || '(none)'}</span>
@@ -114,7 +115,7 @@ export const ResultsScreen: React.FC<ResultsScreenProps> = ({
               <button
                 type="button"
                 onClick={() => handleReplayResult(res)}
-                className="p-2 rounded-lg bg-stone-900 border border-stone-700 hover:border-stone-500 text-stone-300 transition-colors"
+                className="p-2 rounded-lg bg-stone-900 border border-stone-700 hover:border-stone-500 text-stone-300 transition-colors shrink-0"
                 title="Replay audio"
               >
                 <Volume2 className="w-4 h-4" />

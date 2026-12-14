@@ -102,6 +102,6 @@ export function generatePhoneQuestion(lengthCategory: 'short' | 'landline' | 'mo
     audioTokens,
     hanzi: hanziList.join(''),
     pinyin: pinyinList.join(' '),
-    breakdown: `Phone number: 1 is read as 幺 (yāo) • Chunked as ${displayLabel}`,
+    breakdown: `Chunked as ${displayLabel}`,
   };
 }
