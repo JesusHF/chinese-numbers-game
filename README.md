@@ -48,7 +48,9 @@ Open `http://localhost:5173` in your browser.
 - `npm run build`: Type-checks and creates production build.
 - `npm run preview`: Previews production build locally.
 - `npm run test`: Runs unit tests via Vitest.
-- `python3 scripts/generate_audio.py`: Regenerates audio with edge-tts (requires `pip install edge-tts` and internet) and silence-trims it into `public/audio/<lang>/<voice>/`. Use `--lang ja` or `--lang zh --voice yunxi` to limit generation.
+- `python3 scripts/generate_audio.py`: Regenerates audio and silence-trims it into `public/audio/<lang>/<voice>/`.
+  - Chinese (`--lang zh`) uses local **Qwen3-TTS** via `mlx-audio` (Apple Silicon, Python 3.10+, e.g. `.venv-tts/bin/python scripts/generate_audio.py --lang zh`).
+  - Japanese (`--lang ja`) uses `edge-tts` (requires `pip install edge-tts` and internet). Use `--voice <id>` to limit generation to a single voice.
 
 ## License
 

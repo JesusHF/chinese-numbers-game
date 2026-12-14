@@ -160,7 +160,7 @@ export class AudioPlayer {
     tokens: (string | { pause: number })[],
     speed: number = 1.0,
     languageId: LanguageId = 'zh',
-    voiceId: string = 'xiaoxiao',
+    voiceId: string = 'serena',
     onEnded?: () => void,
     tokenGapMs?: number,
     wordGapMs?: number
