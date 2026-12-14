@@ -7,12 +7,12 @@ import { convertClassicNumber } from '../languages/zh/classicMode';
 import { convertJapaneseClassicNumber } from '../languages/ja/classicMode';
 import {
   audioPlayer,
-  DEFAULT_TOKEN_GAP_MS,
   DEFAULT_WORD_GAP_MS,
-  MAX_TOKEN_GAP_MS,
+  getDefaultTokenGapMs,
+  getTokenGapStepIndex,
   MAX_WORD_GAP_MS,
-  MIN_TOKEN_GAP_MS,
   MIN_WORD_GAP_MS,
+  TOKEN_GAP_STEPS,
 } from '../utils/audioPlayer';
 
 interface HeaderProps {
@@ -35,6 +35,8 @@ export const Header: React.FC<HeaderProps> = ({
   const [isGapOpen, setIsGapOpen] = useState(false);
   const popoverRef = useRef<HTMLDivElement>(null);
   const lang = getLanguage(settings.language);
+  const defaultTokenGapMs = getDefaultTokenGapMs(settings.language);
+  const tokenGapStepIndex = getTokenGapStepIndex(tokenGapMs);
 
   useEffect(() => {
     if (!isGapOpen) return;
@@ -137,11 +139,11 @@ export const Header: React.FC<HeaderProps> = ({
                   <button
                     type="button"
                     onClick={() => {
-                      onTokenGapChange(DEFAULT_TOKEN_GAP_MS);
+                      onTokenGapChange(defaultTokenGapMs);
                       onWordGapChange(DEFAULT_WORD_GAP_MS);
                     }}
                     className="inline-flex items-center space-x-1 text-[11px] text-stone-400 hover:text-stone-200 transition-colors"
-                    title="Reset to defaults (5ms / 50ms)"
+                    title={`Reset to defaults (${defaultTokenGapMs}ms / ${DEFAULT_WORD_GAP_MS}ms)`}
                   >
                     <RotateCcw className="w-3 h-3" />
                     <span>Reset</span>
@@ -157,16 +159,16 @@ export const Header: React.FC<HeaderProps> = ({
                   </div>
                   <input
                     type="range"
-                    min={MIN_TOKEN_GAP_MS}
-                    max={MAX_TOKEN_GAP_MS}
-                    step={5}
-                    value={tokenGapMs}
-                    onChange={(e) => onTokenGapChange(Number(e.target.value))}
+                    min={0}
+                    max={TOKEN_GAP_STEPS.length - 1}
+                    step={1}
+                    value={tokenGapStepIndex}
+                    onChange={(e) => onTokenGapChange(TOKEN_GAP_STEPS[Number(e.target.value)])}
                     className="w-full accent-amber-500 cursor-pointer"
                   />
                   <div className="flex justify-between text-[10px] text-stone-500 font-mono">
                     <span>0ms (Seamless)</span>
-                    <span>250ms (Original)</span>
+                    <span>250ms</span>
                   </div>
                 </div>
 

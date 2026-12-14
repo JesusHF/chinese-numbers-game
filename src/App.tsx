@@ -30,11 +30,11 @@ export const App: React.FC = () => {
   const [questions, setQuestions] = useState<Question[]>([]);
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [results, setResults] = useState<UserAnswerResult[]>([]);
-  const [tokenGapMs, setTokenGapMs] = useState<number>(() => audioPlayer.getTokenGapMs());
+  const [tokenGapMs, setTokenGapMs] = useState<number>(() => audioPlayer.getTokenGapMs(settings.language));
   const [wordGapMs, setWordGapMs] = useState<number>(() => audioPlayer.getWordGapMs());
 
   const handleTokenGapChange = (nextGapMs: number) => {
-    const persisted = audioPlayer.setTokenGapMs(nextGapMs);
+    const persisted = audioPlayer.setTokenGapMs(nextGapMs, settings.language);
     setTokenGapMs(persisted);
   };
 
@@ -50,6 +50,7 @@ export const App: React.FC = () => {
       language: langId,
       voice: lang.defaultVoice,
     }));
+    setTokenGapMs(audioPlayer.getTokenGapMs(langId));
 
     // Switching language ends the current practice session and returns to the main menu.
     audioPlayer.stop();

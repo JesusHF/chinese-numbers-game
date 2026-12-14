@@ -5,10 +5,13 @@ import {
   clampWordGapMs,
   DEFAULT_TOKEN_GAP_MS,
   DEFAULT_WORD_GAP_MS,
+  getDefaultTokenGapMs,
+  getTokenGapStepIndex,
   MAX_TOKEN_GAP_MS,
   MAX_WORD_GAP_MS,
   MIN_TOKEN_GAP_MS,
   MIN_WORD_GAP_MS,
+  TOKEN_GAP_STEPS,
 } from './audioPlayer';
 
 function createMockPlayer(durations: Record<string, number>) {
@@ -114,6 +117,31 @@ describe('AudioPlayer.playTokens', () => {
     expect(player.getWordGapMs()).toBe(120);
   });
 
+  it('defaults Japanese token gap to 0ms and Chinese to 5ms independently', async () => {
+    expect(getDefaultTokenGapMs('ja')).toBe(0);
+    expect(getDefaultTokenGapMs('zh')).toBe(5);
+
+    const { player, scheduled } = createMockPlayer({
+      '6': 0.3,
+      '10': 0.25,
+    });
+
+    expect(player.getTokenGapMs('ja')).toBe(0);
+    expect(player.getTokenGapMs('zh')).toBe(5);
+
+    // Without explicit tokenGapMs, Japanese plays consecutive counter tokens with 0ms gap
+    await player.playTokens(['6', '10'], 1.0, 'ja', 'nanami');
+    player.stop();
+    expect(scheduled).toHaveLength(2);
+    expect(scheduled[0].startTime).toBeCloseTo(1.05, 5);
+    expect(scheduled[1].startTime).toBeCloseTo(1.35, 5);
+
+    // Setting Japanese token gap does not change Chinese token gap
+    expect(player.setTokenGapMs(15, 'ja')).toBe(15);
+    expect(player.getTokenGapMs('ja')).toBe(15);
+    expect(player.getTokenGapMs('zh')).toBe(5);
+  });
+
   it('applies tokenGapMs before counters and wordGapMs between separate words (4321)', async () => {
     const { player, scheduled } = createMockPlayer({
       '4': 0.2,
@@ -136,5 +164,19 @@ describe('AudioPlayer.playTokens', () => {
     expect(scheduled[3].startTime).toBeCloseTo(2.50, 5);   // 1.80 + 0.4 + 0.30 (wordGap)
     expect(scheduled[4].startTime).toBeCloseTo(2.70, 5);   // 2.50 + 0.15 + 0.05 (tokenGap)
     expect(scheduled[5].startTime).toBeCloseTo(3.20, 5);   // 2.70 + 0.2 + 0.30 (wordGap)
+  });
+});
+
+describe('TOKEN_GAP_STEPS', () => {
+  it('starts with 0,1,2,3,4,5 then steps by 5 up to 250', () => {
+    expect(TOKEN_GAP_STEPS.slice(0, 10)).toEqual([0, 1, 2, 3, 4, 5, 10, 15, 20, 25]);
+    expect(TOKEN_GAP_STEPS[TOKEN_GAP_STEPS.length - 1]).toBe(250);
+    expect(TOKEN_GAP_STEPS).toHaveLength(55);
+    expect(getTokenGapStepIndex(0)).toBe(0);
+    expect(getTokenGapStepIndex(4)).toBe(4);
+    expect(getTokenGapStepIndex(5)).toBe(5);
+    expect(getTokenGapStepIndex(10)).toBe(6);
+    expect(getTokenGapStepIndex(250)).toBe(54);
+    expect(getTokenGapStepIndex(7)).toBe(5); // nearest step is 5
   });
 });
