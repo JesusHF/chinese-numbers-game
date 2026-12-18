@@ -3,12 +3,17 @@ import {
   AudioPlayer,
   clampTokenGapMs,
   clampWordGapMs,
+  DEFAULT_DATE_WORD_GAP_MS,
+  DEFAULT_PHONE_WORD_GAP_MS,
   DEFAULT_TOKEN_GAP_MS,
   DEFAULT_WORD_GAP_MS,
+  getDefaultTokenGapMs,
+  getTokenGapStepIndex,
   MAX_TOKEN_GAP_MS,
   MAX_WORD_GAP_MS,
   MIN_TOKEN_GAP_MS,
   MIN_WORD_GAP_MS,
+  TOKEN_GAP_STEPS,
 } from './audioPlayer';
 
 function createMockPlayer(durations: Record<string, number>) {
@@ -114,6 +119,31 @@ describe('AudioPlayer.playTokens', () => {
     expect(player.getWordGapMs()).toBe(120);
   });
 
+  it('defaults Japanese token gap to 0ms and Chinese to 5ms independently', async () => {
+    expect(getDefaultTokenGapMs('ja')).toBe(0);
+    expect(getDefaultTokenGapMs('zh')).toBe(5);
+
+    const { player, scheduled } = createMockPlayer({
+      '6': 0.3,
+      '10': 0.25,
+    });
+
+    expect(player.getTokenGapMs('ja')).toBe(0);
+    expect(player.getTokenGapMs('zh')).toBe(5);
+
+    // Without explicit tokenGapMs, Japanese plays consecutive counter tokens with 0ms gap
+    await player.playTokens(['6', '10'], 1.0, 'ja', 'nanami');
+    player.stop();
+    expect(scheduled).toHaveLength(2);
+    expect(scheduled[0].startTime).toBeCloseTo(1.05, 5);
+    expect(scheduled[1].startTime).toBeCloseTo(1.35, 5);
+
+    // Setting Japanese token gap does not change Chinese token gap
+    expect(player.setTokenGapMs(15, 'ja')).toBe(15);
+    expect(player.getTokenGapMs('ja')).toBe(15);
+    expect(player.getTokenGapMs('zh')).toBe(5);
+  });
+
   it('applies tokenGapMs before counters and wordGapMs between separate words (4321)', async () => {
     const { player, scheduled } = createMockPlayer({
       '4': 0.2,
@@ -136,5 +166,74 @@ describe('AudioPlayer.playTokens', () => {
     expect(scheduled[3].startTime).toBeCloseTo(2.50, 5);   // 1.80 + 0.4 + 0.30 (wordGap)
     expect(scheduled[4].startTime).toBeCloseTo(2.70, 5);   // 2.50 + 0.15 + 0.05 (tokenGap)
     expect(scheduled[5].startTime).toBeCloseTo(3.20, 5);   // 2.70 + 0.2 + 0.30 (wordGap)
+  });
+});
+
+describe('TOKEN_GAP_STEPS', () => {
+  it('starts with 0,1,2,3,4,5 then steps by 5 up to 250', () => {
+    expect(TOKEN_GAP_STEPS.slice(0, 10)).toEqual([0, 1, 2, 3, 4, 5, 10, 15, 20, 25]);
+    expect(TOKEN_GAP_STEPS[TOKEN_GAP_STEPS.length - 1]).toBe(250);
+    expect(TOKEN_GAP_STEPS).toHaveLength(55);
+    expect(getTokenGapStepIndex(0)).toBe(0);
+    expect(getTokenGapStepIndex(4)).toBe(4);
+    expect(getTokenGapStepIndex(5)).toBe(5);
+    expect(getTokenGapStepIndex(10)).toBe(6);
+    expect(getTokenGapStepIndex(250)).toBe(54);
+    expect(getTokenGapStepIndex(7)).toBe(5); // nearest step is 5
+  });
+});
+
+describe('phoneWordGapMs', () => {
+  it('defaults to 150ms, clamps to [0, 500], and scales by speed (0.9x easy / 1.2x hard)', async () => {
+    const { player, scheduled } = createMockPlayer({
+      '1': 0.2,
+      '2': 0.2,
+    });
+
+    expect(player.getPhoneWordGapMs()).toBe(DEFAULT_PHONE_WORD_GAP_MS);
+    expect(player.getPhoneWordGapMs()).toBe(150);
+    expect(player.setPhoneWordGapMs(700)).toBe(MAX_WORD_GAP_MS);
+    expect(player.setPhoneWordGapMs(-10)).toBe(MIN_WORD_GAP_MS);
+    expect(player.setPhoneWordGapMs(150)).toBe(150);
+
+    // At 1.2x (hard): 150ms / 1.2 = 125ms (0.125s), token '1' duration 0.2 / 1.2
+    await player.playTokens(['1', '2'], 1.2, 'ja', 'nanami', undefined, undefined, player.getPhoneWordGapMs());
+    player.stop();
+    expect(scheduled[1].startTime - scheduled[0].startTime).toBeCloseTo(0.2 / 1.2 + 0.15 / 1.2, 5);
+  });
+});
+
+describe('dateWordGapMs and getWordGapForNumberType', () => {
+  it('defaults dateWordGapMs to 150ms, clamps to [0, 500], and resolves per mode', () => {
+    const player = new AudioPlayer();
+    expect(player.getDateWordGapMs()).toBe(DEFAULT_DATE_WORD_GAP_MS);
+    expect(player.getDateWordGapMs()).toBe(150);
+    expect(player.setDateWordGapMs(700)).toBe(MAX_WORD_GAP_MS);
+    expect(player.setDateWordGapMs(-10)).toBe(MIN_WORD_GAP_MS);
+    expect(player.setDateWordGapMs(180)).toBe(180);
+
+    player.setWordGapMs(60);
+    player.setPhoneWordGapMs(140);
+    expect(player.getWordGapForNumberType('classic')).toBe(60);
+    expect(player.getWordGapForNumberType('phone')).toBe(140);
+    expect(player.getWordGapForNumberType('date')).toBe(180);
+  });
+
+  it('applies wordGapMs (not tokenGapMs) after unit tokens like yue even before 10', async () => {
+    const { player, scheduled } = createMockPlayer({
+      '1': 0.2,
+      'yue': 0.2,
+      '10': 0.2,
+      'hao': 0.2,
+    });
+
+    await player.playTokens(['1', 'yue', '10', 'hao'], 1.0, 'ja', 'nanami', undefined, 5, 250);
+    player.stop();
+
+    expect(scheduled).toHaveLength(4);
+    expect(scheduled[0].startTime).toBeCloseTo(1.05, 5);   // '1'
+    expect(scheduled[1].startTime).toBeCloseTo(1.255, 5);  // 1.05 + 0.2 + 0.005 (tokenGap)
+    expect(scheduled[2].startTime).toBeCloseTo(1.705, 5);  // 1.255 + 0.2 + 0.250 (wordGap after 'yue')
+    expect(scheduled[3].startTime).toBeCloseTo(1.91, 5);   // 1.705 + 0.2 + 0.005 (tokenGap)
   });
 });

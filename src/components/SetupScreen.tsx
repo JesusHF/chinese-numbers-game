@@ -86,7 +86,7 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
   return (
     <div className="max-w-3xl mx-auto py-8 px-4 space-y-8">
       {/* 1. Difficulty Section (Speed & Visual Aid) + Compact Voice Switch Toggle */}
-      <div className="bg-stone-800/60 border border-stone-700/60 rounded-2xl p-6 shadow-xl space-y-4">
+      <div className="bg-stone-800/60 border border-stone-700/60 rounded-2xl p-4 sm:p-6 shadow-xl space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-base font-semibold text-stone-200 flex items-center space-x-2">
             <span className="w-6 h-6 rounded-full bg-red-600/20 text-red-400 flex items-center justify-center text-xs font-bold">1</span>
@@ -164,8 +164,8 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
       </div>
 
       {/* 2. Number Type Section */}
-      <div className="bg-stone-800/60 border border-stone-700/60 rounded-2xl p-6 shadow-xl space-y-4">
-        <div className="flex items-center justify-between">
+      <div className="bg-stone-800/60 border border-stone-700/60 rounded-2xl p-4 sm:p-6 shadow-xl space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-base font-semibold text-stone-200 flex items-center space-x-2">
             <span className="w-6 h-6 rounded-full bg-red-600/20 text-red-400 flex items-center justify-center text-xs font-bold">2</span>
             <span>Select Number Type</span>
@@ -287,8 +287,8 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
 
       {/* 3. Number Range Section */}
       {settings.numberType === 'classic' && (
-        <div className="bg-stone-800/60 border border-stone-700/60 rounded-2xl p-6 shadow-xl space-y-4">
-          <div className="flex items-center justify-between">
+        <div className="bg-stone-800/60 border border-stone-700/60 rounded-2xl p-4 sm:p-6 shadow-xl space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-base font-semibold text-stone-200 flex items-center space-x-2">
               <span className="w-6 h-6 rounded-full bg-red-600/20 text-red-400 flex items-center justify-center text-xs font-bold">3</span>
               <span>Number Range</span>

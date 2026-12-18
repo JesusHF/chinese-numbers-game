@@ -30,17 +30,29 @@ export const App: React.FC = () => {
   const [questions, setQuestions] = useState<Question[]>([]);
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [results, setResults] = useState<UserAnswerResult[]>([]);
-  const [tokenGapMs, setTokenGapMs] = useState<number>(() => audioPlayer.getTokenGapMs());
+  const [tokenGapMs, setTokenGapMs] = useState<number>(() => audioPlayer.getTokenGapMs(settings.language));
   const [wordGapMs, setWordGapMs] = useState<number>(() => audioPlayer.getWordGapMs());
+  const [phoneWordGapMs, setPhoneWordGapMs] = useState<number>(() => audioPlayer.getPhoneWordGapMs());
+  const [dateWordGapMs, setDateWordGapMs] = useState<number>(() => audioPlayer.getDateWordGapMs());
 
   const handleTokenGapChange = (nextGapMs: number) => {
-    const persisted = audioPlayer.setTokenGapMs(nextGapMs);
+    const persisted = audioPlayer.setTokenGapMs(nextGapMs, settings.language);
     setTokenGapMs(persisted);
   };
 
   const handleWordGapChange = (nextGapMs: number) => {
     const persisted = audioPlayer.setWordGapMs(nextGapMs);
     setWordGapMs(persisted);
+  };
+
+  const handlePhoneWordGapChange = (nextGapMs: number) => {
+    const persisted = audioPlayer.setPhoneWordGapMs(nextGapMs);
+    setPhoneWordGapMs(persisted);
+  };
+
+  const handleDateWordGapChange = (nextGapMs: number) => {
+    const persisted = audioPlayer.setDateWordGapMs(nextGapMs);
+    setDateWordGapMs(persisted);
   };
 
   const handleLanguageChange = (langId: LanguageId) => {
@@ -50,6 +62,7 @@ export const App: React.FC = () => {
       language: langId,
       voice: lang.defaultVoice,
     }));
+    setTokenGapMs(audioPlayer.getTokenGapMs(langId));
 
     // Switching language ends the current practice session and returns to the main menu.
     audioPlayer.stop();
@@ -96,6 +109,11 @@ export const App: React.FC = () => {
         onTokenGapChange={handleTokenGapChange}
         wordGapMs={wordGapMs}
         onWordGapChange={handleWordGapChange}
+        phoneWordGapMs={phoneWordGapMs}
+        onPhoneWordGapChange={handlePhoneWordGapChange}
+        dateWordGapMs={dateWordGapMs}
+        onDateWordGapChange={handleDateWordGapChange}
+        canEditAudioTiming={screen === 'setup'}
       />
 
       <main className="flex-1 flex flex-col justify-center">

@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """
-Generate and precision-trim natural language number audio assets with edge-tts.
+Generate and precision-trim natural language number audio assets.
+
+- Chinese (zh): Qwen3-TTS CustomVoice via mlx-audio (local Apple Silicon GPU)
+- Japanese (ja): edge-tts
 
 Outputs are written to public/audio/<language>/<voice>/ so each language can
 provide its own voices and token sets without changing the audio player.
@@ -8,7 +11,7 @@ provide its own voices and token sets without changing the audio player.
 Usage:
     python3 scripts/generate_audio.py                 # all languages and voices
     python3 scripts/generate_audio.py --lang ja       # Japanese voices only
-    python3 scripts/generate_audio.py --lang ja --voice nanami
+    python3 scripts/generate_audio.py --lang zh --voice serena
 """
 
 import argparse
@@ -103,18 +106,33 @@ JA_TOKENS = [
     {"key": "hatsuka", "char": "はつか", "pinyin": "hatsuka", "desc": "20th"},
 ]
 
+QWEN3_DEFAULT_MODEL = "mlx-community/Qwen3-TTS-12Hz-1.7B-CustomVoice-8bit"
+QWEN3_ZH_INSTRUCT = "Speak clearly, naturally, and at a steady, neutral pace."
+
 LANGS = {
     "zh": {
         "voices": [
-            {"id": "xiaoxiao", "name": "Xiaoxiao", "gender": "Female", "tts_voice": "zh-CN-XiaoxiaoNeural"},
-            {"id": "yunxi", "name": "Yunxi", "gender": "Male", "tts_voice": "zh-CN-YunxiNeural"},
+            {
+                "id": "serena",
+                "name": "Serena",
+                "gender": "Female",
+                "backend": "mlx_qwen3",
+                "speaker": "Serena",
+            },
+            {
+                "id": "dylan",
+                "name": "Dylan",
+                "gender": "Male",
+                "backend": "mlx_qwen3",
+                "speaker": "Dylan",
+            },
         ],
         "tokens": ZH_TOKENS,
     },
     "ja": {
         "voices": [
-            {"id": "nanami", "name": "Nanami", "gender": "Female", "tts_voice": "ja-JP-NanamiNeural"},
-            {"id": "keita", "name": "Keita", "gender": "Male", "tts_voice": "ja-JP-KeitaNeural"},
+            {"id": "nanami", "name": "Nanami", "gender": "Female", "backend": "edge_tts", "tts_voice": "ja-JP-NanamiNeural"},
+            {"id": "keita", "name": "Keita", "gender": "Male", "backend": "edge_tts", "tts_voice": "ja-JP-KeitaNeural"},
         ],
         "tokens": JA_TOKENS,
     },
@@ -175,7 +193,39 @@ def trim_and_fade_audio(input_wav_path, output_wav_path, threshold_ratio=0.02, p
     return trimmed_frame_count / float(framerate)
 
 
-async def generate_voice_assets(language, voice_conf, tokens, temp_dir):
+def build_manifest_entry(item, final_wav, duration):
+    return {
+        "key": item["key"],
+        "char": item["char"],
+        "pinyin": item["pinyin"],
+        "desc": item["desc"],
+        "file": f"{item['key']}.wav",
+        "durationSec": round(duration, 3),
+        "sizeBytes": os.path.getsize(final_wav),
+    }
+
+
+def write_manifest(output_dir, manifest):
+    manifest_path = os.path.join(output_dir, "manifest.json")
+    with open(manifest_path, "w", encoding="utf-8") as f:
+        json.dump(manifest, f, ensure_ascii=False, indent=2)
+
+
+def write_pcm16_wav(wav_path, audio_samples, sample_rate):
+    import numpy as np
+
+    arr = np.asarray(audio_samples, dtype=np.float32).flatten()
+    peak = float(np.max(np.abs(arr))) if arr.size > 0 else 0.0
+    if peak > 1.0:
+        arr = arr / peak
+    pcm = np.clip(arr * 32767.0, -32768, 32767).astype("<i2")
+
+    with wave.open(wav_path, "wb") as out_w:
+        out_w.setparams((1, 2, int(sample_rate), len(pcm), "NONE", "not compressed"))
+        out_w.writeframes(pcm.tobytes())
+
+
+async def generate_edge_tts_voice_assets(language, voice_conf, tokens, temp_dir):
     import edge_tts
 
     voice_id = voice_conf["id"]
@@ -202,24 +252,73 @@ async def generate_voice_assets(language, voice_conf, tokens, temp_dir):
         ], check=True)
 
         duration = trim_and_fade_audio(raw_wav, final_wav)
-        manifest.append({
-            "key": key,
-            "char": char,
-            "pinyin": item["pinyin"],
-            "desc": item["desc"],
-            "file": f"{key}.wav",
-            "durationSec": round(duration, 3),
-            "sizeBytes": os.path.getsize(final_wav),
-        })
+        manifest.append(build_manifest_entry(item, final_wav, duration))
         print(f"  ✓ [{language}/{voice_id}] {key:>9} ({item['pinyin']}) -> {duration:.3f}s")
 
         for temp_file in (raw_mp3, raw_wav):
             if os.path.exists(temp_file):
                 os.remove(temp_file)
 
+    write_manifest(output_dir, manifest)
+
+
+def generate_qwen3_voice_assets(language, voice_conf, tokens, temp_dir, model, only_keys=None):
+    voice_id = voice_conf["id"]
+    speaker = voice_conf["speaker"]
+    output_dir = os.path.join(AUDIO_BASE_DIR, language, voice_id)
+    os.makedirs(output_dir, exist_ok=True)
+
+    sample_rate = getattr(model, "sample_rate", 24000)
     manifest_path = os.path.join(output_dir, "manifest.json")
-    with open(manifest_path, "w", encoding="utf-8") as f:
-        json.dump(manifest, f, ensure_ascii=False, indent=2)
+    existing_by_key = {}
+    if only_keys and os.path.exists(manifest_path):
+        with open(manifest_path, "r", encoding="utf-8") as f:
+            existing_by_key = {entry["key"]: entry for entry in json.load(f)}
+
+    manifest = []
+    print(f"\n--- {language}/{voice_id}: {voice_conf['name']} (Qwen3-TTS speaker={speaker}) ---")
+
+    for item in tokens:
+        key = item["key"]
+        char = item["char"]
+
+        if only_keys and key not in only_keys:
+            if key in existing_by_key:
+                manifest.append(existing_by_key[key])
+            continue
+
+        raw_wav = os.path.join(temp_dir, f"{language}_{voice_id}_{key}_raw.wav")
+        final_wav = os.path.join(output_dir, f"{key}.wav")
+
+        duration = 0.0
+        max_attempts = 4
+        for attempt in range(1, max_attempts + 1):
+            results = list(
+                model.generate_custom_voice(
+                    text=char,
+                    speaker=speaker,
+                    language="Chinese",
+                    instruct=QWEN3_ZH_INSTRUCT,
+                )
+            )
+            if not results:
+                raise RuntimeError(f"Qwen3-TTS returned no audio for {language}/{voice_id}/{key}")
+
+            write_pcm16_wav(raw_wav, results[0].audio, sample_rate)
+            duration = trim_and_fade_audio(raw_wav, final_wav)
+            if 0.15 <= duration <= 0.90:
+                break
+            print(f"  ! [{language}/{voice_id}] {key} attempt {attempt}/{max_attempts} had unusual duration ({duration:.3f}s), retrying...")
+
+        manifest.append(build_manifest_entry(item, final_wav, duration))
+
+        warn = " [WARN: unusual duration]" if duration < 0.15 or duration > 0.90 else ""
+        print(f"  ✓ [{language}/{voice_id}] {key:>9} ({item['pinyin']}) -> {duration:.3f}s{warn}")
+
+        if os.path.exists(raw_wav):
+            os.remove(raw_wav)
+
+    write_manifest(output_dir, manifest)
 
 
 def retrim_voice_assets(language, voice_conf, tokens):
@@ -241,20 +340,10 @@ def retrim_voice_assets(language, voice_conf, tokens):
             continue
 
         duration = trim_and_fade_audio(final_wav, final_wav, pad_ms=0)
-        manifest.append({
-            "key": key,
-            "char": item["char"],
-            "pinyin": item["pinyin"],
-            "desc": item["desc"],
-            "file": f"{key}.wav",
-            "durationSec": round(duration, 3),
-            "sizeBytes": os.path.getsize(final_wav),
-        })
+        manifest.append(build_manifest_entry(item, final_wav, duration))
         print(f"  ✓ [{language}/{voice_id}] {key:>9} ({item['pinyin']}) -> {duration:.3f}s")
 
-    manifest_path = os.path.join(output_dir, "manifest.json")
-    with open(manifest_path, "w", encoding="utf-8") as f:
-        json.dump(manifest, f, ensure_ascii=False, indent=2)
+    write_manifest(output_dir, manifest)
 
 
 async def main():
@@ -262,13 +351,19 @@ async def main():
     parser.add_argument("--lang", choices=["all", *LANGS], default="all")
     parser.add_argument("--voice", help="Generate only this voice id (requires --lang, not 'all')")
     parser.add_argument("--retrim", action="store_true", help="Re-trim existing WAV files in place with pad_ms=0")
+    parser.add_argument("--keys", help="Comma-separated token keys to regenerate (Qwen3-TTS only)")
+    parser.add_argument("--qwen3-model", default=QWEN3_DEFAULT_MODEL, help="Hugging Face / MLX model ID for Qwen3-TTS")
     args = parser.parse_args()
+
+    only_keys = {k.strip() for k in args.keys.split(",") if k.strip()} if args.keys else None
 
     if args.voice and args.lang == "all":
         parser.error("--voice requires --lang zh or --lang ja")
 
     temp_dir = os.path.join(tempfile.gettempdir(), "language_neural_tmp")
     os.makedirs(temp_dir, exist_ok=True)
+
+    qwen3_model = None
 
     for lang_id, lang_conf in LANGS.items():
         if args.lang != "all" and args.lang != lang_id:
@@ -278,8 +373,15 @@ async def main():
                 continue
             if args.retrim:
                 retrim_voice_assets(lang_id, voice_conf, lang_conf["tokens"])
+            elif voice_conf["backend"] == "mlx_qwen3":
+                if qwen3_model is None:
+                    from mlx_audio.tts.utils import load_model
+
+                    print(f"Loading Qwen3-TTS model: {args.qwen3_model} ...")
+                    qwen3_model = load_model(args.qwen3_model)
+                generate_qwen3_voice_assets(lang_id, voice_conf, lang_conf["tokens"], temp_dir, qwen3_model, only_keys=only_keys)
             else:
-                await generate_voice_assets(lang_id, voice_conf, lang_conf["tokens"], temp_dir)
+                await generate_edge_tts_voice_assets(lang_id, voice_conf, lang_conf["tokens"], temp_dir)
 
     print("\nAll requested audio assets processed successfully!")
 

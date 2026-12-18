@@ -41,3 +41,4 @@ ehthumbs.db
 /tmp
 *.tmp
 *.temp
+.venv-tts/

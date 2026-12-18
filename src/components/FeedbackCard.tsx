@@ -50,37 +50,34 @@ export const FeedbackCard: React.FC<FeedbackCardProps> = ({ result, uiText, onNe
 
       {/* Answer comparison + native text / phonetic reading breakdown */}
       <div className="bg-stone-900/80 rounded-xl p-5 border border-stone-800 space-y-3">
-        <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-center text-xs text-stone-400">
-          <span>
-            You typed:{' '}
-            <span className={`font-mono break-all ${isCorrect ? 'text-emerald-300' : 'text-red-300'}`}>
-              {userAnswer || '(empty)'}
-            </span>
-          </span>
-          {!isCorrect && (
-            <>
-              <span aria-hidden="true">•</span>
-              <span>
-                Expected:{' '}
-                <span className="font-mono break-all text-emerald-300">{question.expectedAnswer}</span>
-              </span>
-            </>
-          )}
-        </div>
-
         <div className="text-center space-y-1">
-          <div className="text-amber-400 text-sm font-medium tracking-wide">
-            {question.pinyin}
+          <div className="font-mono text-emerald-400 text-3xl font-bold tracking-wider break-all">
+            {question.expectedAnswer}
           </div>
           <div className="chinese-font text-stone-100 text-3xl font-bold tracking-wider">
             {question.hanzi}
           </div>
+          <div className="text-amber-400 text-sm font-medium tracking-wide">
+            {question.pinyin}
+          </div>
         </div>
 
-        {question.breakdown && (
-          <div className="pt-3 border-t border-stone-800 text-center text-xs text-stone-400">
-            <span className="text-stone-300 font-medium">Breakdown: </span>
-            <span>{question.breakdown}</span>
+        {(question.breakdown || !isCorrect) && (
+          <div className="pt-3 border-t border-stone-800 space-y-1.5 text-center text-xs text-stone-400">
+            {question.breakdown && (
+              <div>
+                <span className="text-stone-300 font-medium">Breakdown: </span>
+                <span>{question.breakdown}</span>
+              </div>
+            )}
+            {!isCorrect && (
+              <div>
+                You typed:{' '}
+                <span className="font-mono break-all text-red-300">
+                  {userAnswer || '(empty)'}
+                </span>
+              </div>
+            )}
           </div>
         )}
       </div>

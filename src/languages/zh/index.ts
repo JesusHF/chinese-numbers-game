@@ -9,17 +9,17 @@ export const chineseLanguage: LanguageDefinition = {
   name: 'Chinese',
   nativeName: '中文',
   flag: '🇨🇳',
-  defaultVoice: 'xiaoxiao',
+  defaultVoice: 'serena',
   voices: {
-    xiaoxiao: {
-      id: 'xiaoxiao',
-      name: 'Xiaoxiao',
+    serena: {
+      id: 'serena',
+      name: 'Serena',
       gender: 'Female',
       avatar: '👩',
     },
-    yunxi: {
-      id: 'yunxi',
-      name: 'Yunxi',
+    dylan: {
+      id: 'dylan',
+      name: 'Dylan',
       gender: 'Male',
       avatar: '👨',
     },

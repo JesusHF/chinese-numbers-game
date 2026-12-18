@@ -101,7 +101,7 @@ export function generateJapaneseDateQuestion(includeYears: boolean = false): Que
       kanaParts.push(JA_DIGIT_KANA[d]);
       romajiParts.push(JA_DIGIT_ROMAJI[d]);
     }
-    audioTokens.push('nen', { pause: 150 });
+    audioTokens.push('nen');
     kanjiParts.push('年 ');
     kanaParts.push('ねん ');
     romajiParts.push('nen');
@@ -112,7 +112,7 @@ export function generateJapaneseDateQuestion(includeYears: boolean = false): Que
 
   // 2. Month
   const monthInfo = JA_MONTHS[month];
-  audioTokens.push(...monthInfo.tokens, { pause: 150 });
+  audioTokens.push(...monthInfo.tokens);
   kanjiParts.push(monthInfo.kanji, ' ');
   kanaParts.push(monthInfo.kana, ' ');
   romajiParts.push(monthInfo.romaji);
