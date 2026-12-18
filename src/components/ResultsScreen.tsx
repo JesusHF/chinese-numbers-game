@@ -42,7 +42,7 @@ export const ResultsScreen: React.FC<ResultsScreenProps> = ({
 
   return (
     <div className="max-w-3xl mx-auto py-8 px-4 space-y-8">
-      <div className="bg-stone-800/60 border border-stone-700/60 rounded-3xl p-8 shadow-2xl text-center space-y-6">
+      <div className="bg-stone-800/60 border border-stone-700/60 rounded-3xl p-5 sm:p-8 shadow-2xl text-center space-y-6">
         <div className="w-20 h-20 mx-auto rounded-3xl bg-gradient-to-tr from-amber-500 to-red-600 flex items-center justify-center shadow-xl shadow-amber-950/40">
           <Trophy className="w-10 h-10 text-white" />
         </div>
@@ -54,26 +54,26 @@ export const ResultsScreen: React.FC<ResultsScreenProps> = ({
           </p>
         </div>
 
-        <div className="grid grid-cols-3 gap-4 max-w-md mx-auto">
-          <div className="bg-stone-900/80 border border-stone-800 rounded-2xl p-4">
-            <div className="text-3xl font-extrabold text-amber-400">{accuracyPct}%</div>
+        <div className="grid grid-cols-3 gap-2.5 sm:gap-4 max-w-md mx-auto">
+          <div className="bg-stone-900/80 border border-stone-800 rounded-2xl p-3 sm:p-4">
+            <div className="text-2xl sm:text-3xl font-extrabold text-amber-400">{accuracyPct}%</div>
             <div className="text-xs text-stone-400 mt-1">Accuracy</div>
           </div>
-          <div className="bg-stone-900/80 border border-stone-800 rounded-2xl p-4">
-            <div className="text-3xl font-extrabold text-emerald-400">
+          <div className="bg-stone-900/80 border border-stone-800 rounded-2xl p-3 sm:p-4">
+            <div className="text-2xl sm:text-3xl font-extrabold text-emerald-400">
               {correctCount} / {results.length}
             </div>
             <div className="text-xs text-stone-400 mt-1">Correct</div>
           </div>
-          <div className="bg-stone-900/80 border border-stone-800 rounded-2xl p-4">
-            <div className="text-3xl font-extrabold text-red-400">
+          <div className="bg-stone-900/80 border border-stone-800 rounded-2xl p-3 sm:p-4">
+            <div className="text-2xl sm:text-3xl font-extrabold text-red-400">
               {results.length - correctCount}
             </div>
             <div className="text-xs text-stone-400 mt-1">Missed</div>
           </div>
         </div>
 
-        <div className="flex items-center justify-center space-x-3 pt-2">
+        <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
           <button
             type="button"
             onClick={onPlayAgain}

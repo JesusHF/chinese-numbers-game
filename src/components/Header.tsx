@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Play, RotateCcw, Volume2 } from 'lucide-react';
+import { Play, RotateCcw, Settings } from 'lucide-react';
 import { GameSettings } from '../types/game';
 import { LanguageId } from '../types/language';
 import { LANGUAGES, getLanguage } from '../languages';
@@ -134,14 +134,14 @@ export const Header: React.FC<HeaderProps> = ({
   const badgeBorder = settings.language === 'ja' ? 'border-rose-800/60' : 'border-red-800/60';
 
   return (
-    <header className="border-b border-stone-800 bg-stone-900/80 backdrop-blur sticky top-0 z-50 py-4 px-6">
-      <div className="max-w-4xl mx-auto flex items-center justify-between">
-        <div className="flex items-center space-x-3">
-          <div className={`w-10 h-10 rounded-xl bg-gradient-to-tr ${accentFrom} ${accentTo} flex items-center justify-center shadow-lg shadow-red-950/40`}>
+    <header className="border-b border-stone-800 bg-stone-900/80 backdrop-blur sticky top-0 z-50 py-3 px-4 sm:py-4 sm:px-6">
+      <div className="max-w-4xl mx-auto flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div className="flex items-center space-x-3 min-w-0">
+          <div className={`w-10 h-10 shrink-0 rounded-xl bg-gradient-to-tr ${accentFrom} ${accentTo} flex items-center justify-center shadow-lg shadow-red-950/40`}>
             <span className="chinese-font text-white font-black text-xl">数</span>
           </div>
-          <div>
-            <h1 className="font-bold text-lg text-stone-100 flex items-center space-x-2">
+          <div className="min-w-0">
+            <h1 className="font-bold text-lg text-stone-100 flex flex-wrap items-center gap-x-2 gap-y-1">
               <span>{lang.uiText.title}</span>
               <span className={`text-xs px-2 py-0.5 rounded-full ${badgeBg} ${badgeText} border ${badgeBorder} font-normal`}>
                 {lang.uiText.badge}
@@ -151,12 +151,13 @@ export const Header: React.FC<HeaderProps> = ({
           </div>
         </div>
 
-        <div className="flex items-center space-x-3">
+        <div className="flex items-center justify-between sm:justify-end gap-2 sm:gap-3 w-full sm:w-auto">
           {/* Language Selector Dropdown */}
           <select
             value={settings.language}
             onChange={(e) => onLanguageChange(e.target.value as LanguageId)}
-            className="bg-stone-800/80 border border-stone-700/60 text-stone-100 px-3 py-1.5 rounded-lg text-xs font-medium focus:outline-none focus:border-red-500 cursor-pointer"
+            aria-label="Select language"
+            className="flex-1 sm:flex-initial min-w-0 bg-stone-800/80 border border-stone-700/60 text-stone-100 px-3 py-1.5 rounded-lg text-xs font-medium focus:outline-none focus:border-red-500 cursor-pointer"
           >
             {(Object.keys(LANGUAGES) as LanguageId[]).map((langId) => {
               const l = LANGUAGES[langId];
@@ -168,27 +169,30 @@ export const Header: React.FC<HeaderProps> = ({
             })}
           </select>
 
-          <div className="relative" ref={popoverRef}>
+          <div className="relative shrink-0" ref={popoverRef}>
             {canEditAudioTiming ? (
               <button
                 type="button"
                 onClick={() => setIsGapOpen((prev) => !prev)}
                 aria-expanded={isGapOpen}
-                aria-label="Audio token gap settings"
-                className="flex items-center space-x-1.5 bg-stone-800/80 hover:bg-stone-800 border border-stone-700/60 hover:border-stone-600 px-3 py-1.5 rounded-lg text-xs text-stone-400 hover:text-stone-200 transition-colors cursor-pointer"
+                aria-label="Audio timing settings"
+                title="Audio timing settings"
+                className="flex items-center justify-center bg-stone-800/80 hover:bg-stone-800 border border-stone-700/60 hover:border-stone-600 p-2 rounded-lg text-stone-300 hover:text-stone-100 transition-colors cursor-pointer"
               >
-                <Volume2 className="w-3.5 h-3.5 text-amber-400" />
-                <span>24kHz Zero-Latency Audio</span>
+                <Settings className="w-4 h-4 text-amber-400" />
               </button>
             ) : (
-              <div className="flex items-center space-x-1.5 bg-stone-800/80 border border-stone-700/60 px-3 py-1.5 rounded-lg text-xs text-stone-400">
-                <Volume2 className="w-3.5 h-3.5 text-amber-400" />
-                <span>24kHz Zero-Latency Audio</span>
+              <div
+                aria-label="Audio timing settings unavailable during practice"
+                title="Audio timing can be changed on the setup screen"
+                className="flex items-center justify-center bg-stone-800/50 border border-stone-700/40 p-2 rounded-lg text-stone-500 opacity-60 cursor-not-allowed"
+              >
+                <Settings className="w-4 h-4" />
               </div>
             )}
 
             {canEditAudioTiming && isGapOpen && (
-              <div className="absolute right-0 mt-2 w-72 rounded-xl border border-stone-700 bg-stone-900/95 p-4 shadow-2xl backdrop-blur z-50 space-y-3.5">
+              <div className="absolute right-0 mt-2 w-72 max-w-[calc(100vw-2rem)] rounded-xl border border-stone-700 bg-stone-900/95 p-4 shadow-2xl backdrop-blur z-50 space-y-3.5">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-semibold text-stone-200">
                     Audio Timing
