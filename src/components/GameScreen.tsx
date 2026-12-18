@@ -60,7 +60,9 @@ export const GameScreen: React.FC<GameScreenProps> = ({
       settings.voice,
       () => {
         setIsPlayingAudio(false);
-      }
+      },
+      undefined,
+      audioPlayer.getWordGapForNumberType(settings.numberType)
     );
   };
 

@@ -7,6 +7,8 @@ import { convertClassicNumber } from '../languages/zh/classicMode';
 import { convertJapaneseClassicNumber } from '../languages/ja/classicMode';
 import {
   audioPlayer,
+  DEFAULT_DATE_WORD_GAP_MS,
+  DEFAULT_PHONE_WORD_GAP_MS,
   DEFAULT_WORD_GAP_MS,
   getDefaultTokenGapMs,
   getTokenGapStepIndex,
@@ -22,6 +24,11 @@ interface HeaderProps {
   onTokenGapChange: (gapMs: number) => void;
   wordGapMs: number;
   onWordGapChange: (gapMs: number) => void;
+  phoneWordGapMs: number;
+  onPhoneWordGapChange: (gapMs: number) => void;
+  dateWordGapMs: number;
+  onDateWordGapChange: (gapMs: number) => void;
+  canEditAudioTiming: boolean;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -31,12 +38,23 @@ export const Header: React.FC<HeaderProps> = ({
   onTokenGapChange,
   wordGapMs,
   onWordGapChange,
+  phoneWordGapMs,
+  onPhoneWordGapChange,
+  dateWordGapMs,
+  onDateWordGapChange,
+  canEditAudioTiming,
 }) => {
   const [isGapOpen, setIsGapOpen] = useState(false);
   const popoverRef = useRef<HTMLDivElement>(null);
   const lang = getLanguage(settings.language);
   const defaultTokenGapMs = getDefaultTokenGapMs(settings.language);
   const tokenGapStepIndex = getTokenGapStepIndex(tokenGapMs);
+
+  useEffect(() => {
+    if (!canEditAudioTiming && isGapOpen) {
+      setIsGapOpen(false);
+    }
+  }, [canEditAudioTiming, isGapOpen]);
 
   useEffect(() => {
     if (!isGapOpen) return;
@@ -73,6 +91,38 @@ export const Header: React.FC<HeaderProps> = ({
       undefined,
       tokenGapMs,
       wordGapMs
+    );
+  };
+
+  const handleTestPhone = () => {
+    const tokens =
+      settings.language === 'ja'
+        ? ['4', '3', '2', '1']
+        : ['4', '3', '2', 'yao'];
+    audioPlayer.playTokens(
+      tokens,
+      1.0,
+      settings.language,
+      settings.voice,
+      undefined,
+      tokenGapMs,
+      phoneWordGapMs
+    );
+  };
+
+  const handleTestDate = () => {
+    const tokens =
+      settings.language === 'ja'
+        ? ['1', 'gatsu', 'tooka']
+        : ['1', 'yue', '10', 'hao'];
+    audioPlayer.playTokens(
+      tokens,
+      1.0,
+      settings.language,
+      settings.voice,
+      undefined,
+      tokenGapMs,
+      dateWordGapMs
     );
   };
 
@@ -119,18 +169,25 @@ export const Header: React.FC<HeaderProps> = ({
           </select>
 
           <div className="relative" ref={popoverRef}>
-            <button
-              type="button"
-              onClick={() => setIsGapOpen((prev) => !prev)}
-              aria-expanded={isGapOpen}
-              aria-label="Audio token gap settings"
-              className="flex items-center space-x-1.5 bg-stone-800/80 hover:bg-stone-800 border border-stone-700/60 hover:border-stone-600 px-3 py-1.5 rounded-lg text-xs text-stone-400 hover:text-stone-200 transition-colors cursor-pointer"
-            >
-              <Volume2 className="w-3.5 h-3.5 text-amber-400" />
-              <span>24kHz Zero-Latency Audio</span>
-            </button>
+            {canEditAudioTiming ? (
+              <button
+                type="button"
+                onClick={() => setIsGapOpen((prev) => !prev)}
+                aria-expanded={isGapOpen}
+                aria-label="Audio token gap settings"
+                className="flex items-center space-x-1.5 bg-stone-800/80 hover:bg-stone-800 border border-stone-700/60 hover:border-stone-600 px-3 py-1.5 rounded-lg text-xs text-stone-400 hover:text-stone-200 transition-colors cursor-pointer"
+              >
+                <Volume2 className="w-3.5 h-3.5 text-amber-400" />
+                <span>24kHz Zero-Latency Audio</span>
+              </button>
+            ) : (
+              <div className="flex items-center space-x-1.5 bg-stone-800/80 border border-stone-700/60 px-3 py-1.5 rounded-lg text-xs text-stone-400">
+                <Volume2 className="w-3.5 h-3.5 text-amber-400" />
+                <span>24kHz Zero-Latency Audio</span>
+              </div>
+            )}
 
-            {isGapOpen && (
+            {canEditAudioTiming && isGapOpen && (
               <div className="absolute right-0 mt-2 w-72 rounded-xl border border-stone-700 bg-stone-900/95 p-4 shadow-2xl backdrop-blur z-50 space-y-3.5">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-semibold text-stone-200">
@@ -141,9 +198,11 @@ export const Header: React.FC<HeaderProps> = ({
                     onClick={() => {
                       onTokenGapChange(defaultTokenGapMs);
                       onWordGapChange(DEFAULT_WORD_GAP_MS);
+                      onPhoneWordGapChange(DEFAULT_PHONE_WORD_GAP_MS);
+                      onDateWordGapChange(DEFAULT_DATE_WORD_GAP_MS);
                     }}
                     className="inline-flex items-center space-x-1 text-[11px] text-stone-400 hover:text-stone-200 transition-colors"
-                    title={`Reset to defaults (${defaultTokenGapMs}ms / ${DEFAULT_WORD_GAP_MS}ms)`}
+                    title={`Reset to defaults (${defaultTokenGapMs}ms / ${DEFAULT_WORD_GAP_MS}ms / ${DEFAULT_PHONE_WORD_GAP_MS}ms / ${DEFAULT_DATE_WORD_GAP_MS}ms)`}
                   >
                     <RotateCcw className="w-3 h-3" />
                     <span>Reset</span>
@@ -194,14 +253,79 @@ export const Header: React.FC<HeaderProps> = ({
                   </div>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={handleTest4321}
-                  className="w-full py-2 px-3 rounded-lg bg-stone-800 hover:bg-stone-700 border border-stone-700 text-xs font-medium text-stone-100 flex items-center justify-center space-x-1.5 transition-colors cursor-pointer"
-                >
-                  <Play className="w-3.5 h-3.5 text-amber-400 fill-current" />
-                  <span>Test (4321)</span>
-                </button>
+                <div className="space-y-1.5 border-t border-stone-800 pt-3">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="text-stone-400">Phone numbers word gap</span>
+                    <span className="font-mono font-semibold text-amber-400">
+                      {phoneWordGapMs} ms
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    min={MIN_WORD_GAP_MS}
+                    max={MAX_WORD_GAP_MS}
+                    step={10}
+                    value={phoneWordGapMs}
+                    onChange={(e) => onPhoneWordGapChange(Number(e.target.value))}
+                    className="w-full accent-amber-500 cursor-pointer"
+                  />
+                  <div className="flex justify-between text-[10px] text-stone-500 font-mono">
+                    <span>0ms</span>
+                    <span>500ms</span>
+                  </div>
+                </div>
+
+                <div className="space-y-1.5 border-t border-stone-800 pt-3">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="text-stone-400">Dates word gap</span>
+                    <span className="font-mono font-semibold text-amber-400">
+                      {dateWordGapMs} ms
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    min={MIN_WORD_GAP_MS}
+                    max={MAX_WORD_GAP_MS}
+                    step={10}
+                    value={dateWordGapMs}
+                    onChange={(e) => onDateWordGapChange(Number(e.target.value))}
+                    className="w-full accent-amber-500 cursor-pointer"
+                  />
+                  <div className="flex justify-between text-[10px] text-stone-500 font-mono">
+                    <span>0ms</span>
+                    <span>500ms</span>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-3 gap-1.5">
+                  <button
+                    type="button"
+                    onClick={handleTest4321}
+                    className="py-2 px-2 rounded-lg bg-stone-800 hover:bg-stone-700 border border-stone-700 text-xs font-medium text-stone-100 flex items-center justify-center space-x-1 transition-colors cursor-pointer"
+                    title="Test classic number (4321)"
+                  >
+                    <Play className="w-3 h-3 text-amber-400 fill-current shrink-0" />
+                    <span>4321</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleTestPhone}
+                    className="py-2 px-2 rounded-lg bg-stone-800 hover:bg-stone-700 border border-stone-700 text-xs font-medium text-stone-100 flex items-center justify-center space-x-1 transition-colors cursor-pointer"
+                    title="Test phone number (4321)"
+                  >
+                    <Play className="w-3 h-3 text-amber-400 fill-current shrink-0" />
+                    <span>Phone</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleTestDate}
+                    className="py-2 px-2 rounded-lg bg-stone-800 hover:bg-stone-700 border border-stone-700 text-xs font-medium text-stone-100 flex items-center justify-center space-x-1 transition-colors cursor-pointer"
+                    title="Test date (01-10)"
+                  >
+                    <Play className="w-3 h-3 text-amber-400 fill-current shrink-0" />
+                    <span>Date</span>
+                  </button>
+                </div>
               </div>
             )}
           </div>

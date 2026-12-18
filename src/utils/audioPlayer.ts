@@ -1,4 +1,5 @@
 import { LanguageId } from '../types/language';
+import { NumberTypeId } from '../types/game';
 
 export const DEFAULT_TOKEN_GAP_MS = 5;
 export const DEFAULT_TOKEN_GAP_MS_BY_LANGUAGE: Record<LanguageId, number> = {
@@ -35,14 +36,22 @@ export function getTokenGapStepIndex(gapMs: number): number {
 }
 
 export const DEFAULT_WORD_GAP_MS = 50;
+export const DEFAULT_PHONE_WORD_GAP_MS = 150;
+export const DEFAULT_DATE_WORD_GAP_MS = 150;
 export const MIN_WORD_GAP_MS = 0;
 export const MAX_WORD_GAP_MS = 500;
 export const WORD_GAP_STORAGE_KEY = 'cng_word_gap_ms';
+export const PHONE_WORD_GAP_STORAGE_KEY = 'cng_phone_word_gap_ms';
+export const DATE_WORD_GAP_STORAGE_KEY = 'cng_date_word_gap_ms';
+
+const UNIT_TOKENS = new Set([
+  'nen', 'gatsu', 'nichi',
+  'nian', 'yue', 'hao', 'ri',
+]);
 
 const COUNTER_TOKENS = new Set([
   '10', '100', '1000', '10000', '100000000',
-  'nen', 'gatsu', 'nichi',
-  'nian', 'yue', 'hao', 'ri',
+  ...UNIT_TOKENS,
 ]);
 
 /** Returns true when `token` is a counter/unit that attaches to the preceding token. */
@@ -61,8 +70,8 @@ export function clampTokenGapMs(value: number, fallback: number = DEFAULT_TOKEN_
 }
 
 /** Clamps a word gap duration (in ms) to the supported [0, 500] range. */
-export function clampWordGapMs(value: number): number {
-  return clampMs(value, MIN_WORD_GAP_MS, MAX_WORD_GAP_MS, DEFAULT_WORD_GAP_MS);
+export function clampWordGapMs(value: number, fallback: number = DEFAULT_WORD_GAP_MS): number {
+  return clampMs(value, MIN_WORD_GAP_MS, MAX_WORD_GAP_MS, fallback);
 }
 
 function loadStoredMs(key: string, clamp: (v: number) => number, fallback: number): number {
@@ -97,6 +106,16 @@ export class AudioPlayer {
     ),
   };
   private wordGapMs: number = loadStoredMs(WORD_GAP_STORAGE_KEY, clampWordGapMs, DEFAULT_WORD_GAP_MS);
+  private phoneWordGapMs: number = loadStoredMs(
+    PHONE_WORD_GAP_STORAGE_KEY,
+    (v) => clampWordGapMs(v, DEFAULT_PHONE_WORD_GAP_MS),
+    DEFAULT_PHONE_WORD_GAP_MS
+  );
+  private dateWordGapMs: number = loadStoredMs(
+    DATE_WORD_GAP_STORAGE_KEY,
+    (v) => clampWordGapMs(v, DEFAULT_DATE_WORD_GAP_MS),
+    DEFAULT_DATE_WORD_GAP_MS
+  );
 
   public getTokenGapMs(languageId: LanguageId = 'zh'): number {
     return this.tokenGapMsByLanguage[languageId] ?? getDefaultTokenGapMs(languageId);
@@ -118,6 +137,34 @@ export class AudioPlayer {
     this.wordGapMs = clamped;
     this.persistMs(WORD_GAP_STORAGE_KEY, clamped);
     return clamped;
+  }
+
+  public getPhoneWordGapMs(): number {
+    return this.phoneWordGapMs;
+  }
+
+  public setPhoneWordGapMs(ms: number): number {
+    const clamped = clampWordGapMs(ms, DEFAULT_PHONE_WORD_GAP_MS);
+    this.phoneWordGapMs = clamped;
+    this.persistMs(PHONE_WORD_GAP_STORAGE_KEY, clamped);
+    return clamped;
+  }
+
+  public getDateWordGapMs(): number {
+    return this.dateWordGapMs;
+  }
+
+  public setDateWordGapMs(ms: number): number {
+    const clamped = clampWordGapMs(ms, DEFAULT_DATE_WORD_GAP_MS);
+    this.dateWordGapMs = clamped;
+    this.persistMs(DATE_WORD_GAP_STORAGE_KEY, clamped);
+    return clamped;
+  }
+
+  public getWordGapForNumberType(numberType: NumberTypeId): number {
+    if (numberType === 'phone') return this.phoneWordGapMs;
+    if (numberType === 'date') return this.dateWordGapMs;
+    return this.wordGapMs;
   }
 
   private persistMs(key: string, value: number): void {
@@ -248,10 +295,11 @@ export class AudioPlayer {
       const duration = buffer.duration / speed;
       currentTime += duration;
 
-      // Apply tokenGapSec before counters/units (within a word), and wordGapSec between separate words
+      // Apply tokenGapSec before counters/units (within a word), and wordGapSec between separate words (including after unit tokens)
       const nextItem = tokens[i + 1];
       if (typeof nextItem === 'string') {
-        currentTime += isCounterToken(nextItem) ? tokenGapSec : wordGapSec;
+        const isWordBoundary = UNIT_TOKENS.has(item) || !isCounterToken(nextItem);
+        currentTime += isWordBoundary ? wordGapSec : tokenGapSec;
       }
     }
 

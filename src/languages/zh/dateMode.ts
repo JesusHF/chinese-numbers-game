@@ -71,7 +71,7 @@ export function generateDateQuestion(includeYears: boolean = false): Question {
       hanziParts.push(DIGIT_HANZI[Number(ch)]);
       pinyinParts.push(DIGIT_PINYIN[Number(ch)]);
     }
-    audioTokens.push('nian', { pause: 150 });
+    audioTokens.push('nian');
     hanziParts.push('年 ');
     pinyinParts.push('nián');
 
@@ -81,7 +81,7 @@ export function generateDateQuestion(includeYears: boolean = false): Question {
 
   // 2. Month (positional + 月 yuè)
   const mConv = convertSmallPositional(month);
-  audioTokens.push(...mConv.tokens, 'yue', { pause: 150 });
+  audioTokens.push(...mConv.tokens, 'yue');
   hanziParts.push(...mConv.hanzi, '月 ');
   pinyinParts.push(...mConv.pinyin, 'yuè');
 

@@ -29,7 +29,15 @@ export const ResultsScreen: React.FC<ResultsScreenProps> = ({
     : settings.voice;
 
   const handleReplayResult = (res: UserAnswerResult) => {
-    audioPlayer.playTokens(res.question.audioTokens, diffConfig.speed, settings.language, settings.voice);
+    audioPlayer.playTokens(
+      res.question.audioTokens,
+      diffConfig.speed,
+      settings.language,
+      settings.voice,
+      undefined,
+      undefined,
+      audioPlayer.getWordGapForNumberType(settings.numberType)
+    );
   };
 
   return (
