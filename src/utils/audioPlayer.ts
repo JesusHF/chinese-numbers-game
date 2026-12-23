@@ -38,15 +38,21 @@ export function getTokenGapStepIndex(gapMs: number): number {
 export const DEFAULT_WORD_GAP_MS = 50;
 export const DEFAULT_PHONE_WORD_GAP_MS = 150;
 export const DEFAULT_DATE_WORD_GAP_MS = 150;
+export const DEFAULT_TIME_WORD_GAP_MS = 150;
 export const MIN_WORD_GAP_MS = 0;
 export const MAX_WORD_GAP_MS = 500;
 export const WORD_GAP_STORAGE_KEY = 'cng_word_gap_ms';
 export const PHONE_WORD_GAP_STORAGE_KEY = 'cng_phone_word_gap_ms';
 export const DATE_WORD_GAP_STORAGE_KEY = 'cng_date_word_gap_ms';
+export const TIME_WORD_GAP_STORAGE_KEY = 'cng_time_word_gap_ms';
 
 const UNIT_TOKENS = new Set([
   'nen', 'gatsu', 'nichi',
   'nian', 'yue', 'hao', 'ri',
+  'dian', 'fen', 'ban', 'yike', 'sanke',
+  'ji', 'yoji', 'shichiji', 'kuji', 'han',
+  'ippun', 'nifun', 'sanpun', 'yonpun', 'gofun',
+  'roppun', 'nanafun', 'happun', 'kyuufun', 'juppun',
 ]);
 
 const COUNTER_TOKENS = new Set([
@@ -116,6 +122,11 @@ export class AudioPlayer {
     (v) => clampWordGapMs(v, DEFAULT_DATE_WORD_GAP_MS),
     DEFAULT_DATE_WORD_GAP_MS
   );
+  private timeWordGapMs: number = loadStoredMs(
+    TIME_WORD_GAP_STORAGE_KEY,
+    (v) => clampWordGapMs(v, DEFAULT_TIME_WORD_GAP_MS),
+    DEFAULT_TIME_WORD_GAP_MS
+  );
 
   public getTokenGapMs(languageId: LanguageId = 'zh'): number {
     return this.tokenGapMsByLanguage[languageId] ?? getDefaultTokenGapMs(languageId);
@@ -161,9 +172,21 @@ export class AudioPlayer {
     return clamped;
   }
 
+  public getTimeWordGapMs(): number {
+    return this.timeWordGapMs;
+  }
+
+  public setTimeWordGapMs(ms: number): number {
+    const clamped = clampWordGapMs(ms, DEFAULT_TIME_WORD_GAP_MS);
+    this.timeWordGapMs = clamped;
+    this.persistMs(TIME_WORD_GAP_STORAGE_KEY, clamped);
+    return clamped;
+  }
+
   public getWordGapForNumberType(numberType: NumberTypeId): number {
     if (numberType === 'phone') return this.phoneWordGapMs;
     if (numberType === 'date') return this.dateWordGapMs;
+    if (numberType === 'time') return this.timeWordGapMs;
     return this.wordGapMs;
   }
 

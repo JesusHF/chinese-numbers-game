@@ -24,6 +24,10 @@ export const App: React.FC = () => {
     phoneOptions: {
       includeNo: true,
     },
+    timeOptions: {
+      includeFen: true,
+      useColloquial: true,
+    },
     totalQuestions: 10,
   });
 
@@ -34,6 +38,7 @@ export const App: React.FC = () => {
   const [wordGapMs, setWordGapMs] = useState<number>(() => audioPlayer.getWordGapMs());
   const [phoneWordGapMs, setPhoneWordGapMs] = useState<number>(() => audioPlayer.getPhoneWordGapMs());
   const [dateWordGapMs, setDateWordGapMs] = useState<number>(() => audioPlayer.getDateWordGapMs());
+  const [timeWordGapMs, setTimeWordGapMs] = useState<number>(() => audioPlayer.getTimeWordGapMs());
 
   const handleTokenGapChange = (nextGapMs: number) => {
     const persisted = audioPlayer.setTokenGapMs(nextGapMs, settings.language);
@@ -53,6 +58,11 @@ export const App: React.FC = () => {
   const handleDateWordGapChange = (nextGapMs: number) => {
     const persisted = audioPlayer.setDateWordGapMs(nextGapMs);
     setDateWordGapMs(persisted);
+  };
+
+  const handleTimeWordGapChange = (nextGapMs: number) => {
+    const persisted = audioPlayer.setTimeWordGapMs(nextGapMs);
+    setTimeWordGapMs(persisted);
   };
 
   const handleLanguageChange = (langId: LanguageId) => {
@@ -113,6 +123,8 @@ export const App: React.FC = () => {
         onPhoneWordGapChange={handlePhoneWordGapChange}
         dateWordGapMs={dateWordGapMs}
         onDateWordGapChange={handleDateWordGapChange}
+        timeWordGapMs={timeWordGapMs}
+        onTimeWordGapChange={handleTimeWordGapChange}
         canEditAudioTiming={screen === 'setup'}
       />
 

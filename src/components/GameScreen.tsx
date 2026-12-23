@@ -14,6 +14,23 @@ function normalizeAnswer(value: string, numberType: NumberTypeId): string {
     return cleaned.replace(/-/g, '').toLowerCase();
   }
 
+  // Clock times normalize H:MM, HH:MM, H.MM, and 3-4 digit HHMM (e.g. 205 -> 2:05).
+  if (numberType === 'time') {
+    const colonStyle = cleaned.replace('.', ':');
+    const matchColon = colonStyle.match(/^(\d{1,2}):(\d{1,2})$/);
+    if (matchColon) {
+      return `${Number(matchColon[1])}:${matchColon[2].padStart(2, '0')}`;
+    }
+    const matchDigits = cleaned.match(/^(\d{3,4})$/);
+    if (matchDigits) {
+      const d = matchDigits[1];
+      const h = Number(d.slice(0, d.length - 2));
+      const m = d.slice(-2);
+      return `${h}:${m}`;
+    }
+    return colonStyle.toLowerCase();
+  }
+
   return cleaned
     .replace(/[\/.]/g, '-')
     .split('-')
@@ -207,6 +224,8 @@ export const GameScreen: React.FC<GameScreenProps> = ({
                   ? 'Type phone digits (e.g. 138...)'
                   : settings.numberType === 'date'
                   ? 'Type date (e.g. 05-18 or 2024-05-18)'
+                  : settings.numberType === 'time'
+                  ? 'Type time (12-hour, e.g. 02:35 or 2:05)'
                   : 'Type the number:'}
               </label>
               <input
@@ -217,6 +236,8 @@ export const GameScreen: React.FC<GameScreenProps> = ({
                 placeholder={
                   settings.numberType === 'date'
                     ? lang.uiText.dateInputPlaceholder
+                    : settings.numberType === 'time'
+                    ? lang.uiText.timeInputPlaceholder
                     : lang.uiText.inputPlaceholder
                 }
                 autoFocus

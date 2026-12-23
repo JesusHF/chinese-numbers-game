@@ -11,7 +11,7 @@ import {
 import { VoiceConfig } from '../types/language';
 import { getLanguage } from '../languages';
 import { audioPlayer } from '../utils/audioPlayer';
-import { Hash, Phone, Calendar, Play, Eye, EyeOff, Volume2 } from 'lucide-react';
+import { Hash, Phone, Calendar, Clock, Play, Eye, EyeOff, Volume2 } from 'lucide-react';
 
 interface SetupScreenProps {
   settings: GameSettings;
@@ -81,6 +81,9 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
     date: settings.language === 'ja'
       ? 'Japanese dates with native day readings (ついたち, ふつか, みっか...).'
       : 'Months (月) & days (号), with optional year (年) prefix.',
+    time: settings.language === 'ja'
+      ? '12-hour clock times with irregular hours (よじ, しちじ, くじ) & minute readings.'
+      : '12-hour clock times with 两点, 半, 一刻, 三刻, and 差五分/差十分.',
   };
 
   return (
@@ -236,6 +239,27 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
               {modeDescriptions.date}
             </p>
           </button>
+
+          {/* Time */}
+          <button
+            type="button"
+            onClick={() => handleTypeSelect('time')}
+            className={`p-4 rounded-xl border text-left transition-all relative overflow-hidden ${
+              settings.numberType === 'time'
+                ? 'bg-red-950/40 border-red-500 shadow-md shadow-red-950/30'
+                : 'bg-stone-900/60 border-stone-700/50 hover:border-stone-600'
+            }`}
+          >
+            <div className="flex items-center space-x-3 mb-2">
+              <div className={`p-2 rounded-lg ${settings.numberType === 'time' ? 'bg-red-500 text-white' : 'bg-stone-800 text-stone-400'}`}>
+                <Clock className="w-5 h-5" />
+              </div>
+              <span className="font-semibold text-stone-100">Time</span>
+            </div>
+            <p className="text-xs text-stone-400 leading-relaxed">
+              {modeDescriptions.time}
+            </p>
+          </button>
         </div>
 
         {/* Date options conditional toggle */}
@@ -258,6 +282,60 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
               />
               <span className="text-xs font-medium text-stone-300">Include Years</span>
             </label>
+          </div>
+        )}
+
+        {/* Time options conditional toggles */}
+        {settings.numberType === 'time' && (
+          <div className="mt-3 p-3 bg-stone-900/80 rounded-xl border border-stone-700/50 space-y-3">
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-xs text-stone-300">
+                {settings.language === 'ja'
+                  ? 'Use colloquial half-past (半 / はん) for :30?'
+                  : 'Use colloquial forms (一刻, 半, 三刻, 差五分/差十分)?'}
+              </span>
+              <label className="flex items-center cursor-pointer space-x-2 shrink-0">
+                <input
+                  type="checkbox"
+                  checked={settings.timeOptions.useColloquial}
+                  onChange={(e) =>
+                    onUpdateSettings({
+                      ...settings,
+                      timeOptions: { ...settings.timeOptions, useColloquial: e.target.checked },
+                    })
+                  }
+                  className="w-4 h-4 rounded text-red-600 focus:ring-red-500 border-stone-600 bg-stone-800"
+                />
+                <span className="text-xs font-medium text-stone-300">Colloquial</span>
+              </label>
+            </div>
+
+            {settings.language === 'zh' && (
+              <div className="flex items-center justify-between gap-3 pt-2.5 border-t border-stone-800">
+                <div>
+                  <span className="text-xs text-stone-300 block">
+                    Include 「分」 (fēn) after numeric minutes?
+                  </span>
+                  <span className="text-[11px] text-stone-500">
+                    Always kept when minutes are exactly :10 (e.g. 三点十分)
+                  </span>
+                </div>
+                <label className="flex items-center cursor-pointer space-x-2 shrink-0">
+                  <input
+                    type="checkbox"
+                    checked={settings.timeOptions.includeFen}
+                    onChange={(e) =>
+                      onUpdateSettings({
+                        ...settings,
+                        timeOptions: { ...settings.timeOptions, includeFen: e.target.checked },
+                      })
+                    }
+                    className="w-4 h-4 rounded text-red-600 focus:ring-red-500 border-stone-600 bg-stone-800"
+                  />
+                  <span className="text-xs font-medium text-stone-300">Include 「分」</span>
+                </label>
+              </div>
+            )}
           </div>
         )}
 

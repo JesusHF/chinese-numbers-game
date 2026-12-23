@@ -3,6 +3,7 @@ import { GameSettings, Question } from '../../types/game';
 import { generateJapaneseClassicQuestion } from './classicMode';
 import { generateJapanesePhoneQuestion } from './phoneMode';
 import { generateJapaneseDateQuestion } from './dateMode';
+import { generateJapaneseTimeQuestion } from './timeMode';
 
 export const japaneseLanguage: LanguageDefinition = {
   id: 'ja',
@@ -33,6 +34,7 @@ export const japaneseLanguage: LanguageDefinition = {
     audioOnlyLabel: 'Strict Audio-Only • Listen closely and type the number',
     inputPlaceholder: '例: 523',
     dateInputPlaceholder: '例: 02-15',
+    timeInputPlaceholder: '例: 02:35',
     correctLabel: '正解！',
     incorrectLabel: '不正解',
   },
@@ -49,6 +51,8 @@ export function generateJapaneseQuestion(settings: GameSettings): Question {
     }
     case 'date':
       return generateJapaneseDateQuestion(settings.dateOptions.includeYears);
+    case 'time':
+      return generateJapaneseTimeQuestion(settings.timeOptions.useColloquial);
     default:
       return generateJapaneseClassicQuestion(settings.range.min, settings.range.max);
   }

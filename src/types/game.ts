@@ -1,6 +1,6 @@
 import { LanguageId } from './language';
 
-export type NumberTypeId = 'classic' | 'phone' | 'date';
+export type NumberTypeId = 'classic' | 'phone' | 'date' | 'time';
 
 export type DifficultyId = 'easy' | 'medium' | 'hard';
 
@@ -79,6 +79,10 @@ export interface GameSettings {
   };
   phoneOptions: {
     includeNo: boolean;
+  };
+  timeOptions: {
+    includeFen: boolean;
+    useColloquial: boolean;
   };
   totalQuestions: number;
 }

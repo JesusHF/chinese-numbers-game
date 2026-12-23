@@ -10,6 +10,7 @@ const baseSettings: GameSettings = {
   range: { min: 0, max: 99 },
   dateOptions: { includeYears: false },
   phoneOptions: { includeNo: true },
+  timeOptions: { includeFen: true, useColloquial: true },
   totalQuestions: 1,
 };
 

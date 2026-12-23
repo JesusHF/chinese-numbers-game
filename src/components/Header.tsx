@@ -9,6 +9,7 @@ import {
   audioPlayer,
   DEFAULT_DATE_WORD_GAP_MS,
   DEFAULT_PHONE_WORD_GAP_MS,
+  DEFAULT_TIME_WORD_GAP_MS,
   DEFAULT_WORD_GAP_MS,
   getDefaultTokenGapMs,
   getTokenGapStepIndex,
@@ -28,6 +29,8 @@ interface HeaderProps {
   onPhoneWordGapChange: (gapMs: number) => void;
   dateWordGapMs: number;
   onDateWordGapChange: (gapMs: number) => void;
+  timeWordGapMs: number;
+  onTimeWordGapChange: (gapMs: number) => void;
   canEditAudioTiming: boolean;
 }
 
@@ -42,6 +45,8 @@ export const Header: React.FC<HeaderProps> = ({
   onPhoneWordGapChange,
   dateWordGapMs,
   onDateWordGapChange,
+  timeWordGapMs,
+  onTimeWordGapChange,
   canEditAudioTiming,
 }) => {
   const [isGapOpen, setIsGapOpen] = useState(false);
@@ -126,6 +131,22 @@ export const Header: React.FC<HeaderProps> = ({
     );
   };
 
+  const handleTestTime = () => {
+    const tokens =
+      settings.language === 'ja'
+        ? ['yoji', 'han']
+        : ['2_liang', 'dian', 'ban'];
+    audioPlayer.playTokens(
+      tokens,
+      1.0,
+      settings.language,
+      settings.voice,
+      undefined,
+      tokenGapMs,
+      timeWordGapMs
+    );
+  };
+
   // Dynamic accent colors per language
   const accentFrom = settings.language === 'ja' ? 'from-rose-600' : 'from-red-600';
   const accentTo = settings.language === 'ja' ? 'to-pink-500' : 'to-amber-500';
@@ -204,9 +225,10 @@ export const Header: React.FC<HeaderProps> = ({
                       onWordGapChange(DEFAULT_WORD_GAP_MS);
                       onPhoneWordGapChange(DEFAULT_PHONE_WORD_GAP_MS);
                       onDateWordGapChange(DEFAULT_DATE_WORD_GAP_MS);
+                      onTimeWordGapChange(DEFAULT_TIME_WORD_GAP_MS);
                     }}
                     className="inline-flex items-center space-x-1 text-[11px] text-stone-400 hover:text-stone-200 transition-colors"
-                    title={`Reset to defaults (${defaultTokenGapMs}ms / ${DEFAULT_WORD_GAP_MS}ms / ${DEFAULT_PHONE_WORD_GAP_MS}ms / ${DEFAULT_DATE_WORD_GAP_MS}ms)`}
+                    title={`Reset to defaults (${defaultTokenGapMs}ms / ${DEFAULT_WORD_GAP_MS}ms / ${DEFAULT_PHONE_WORD_GAP_MS}ms / ${DEFAULT_DATE_WORD_GAP_MS}ms / ${DEFAULT_TIME_WORD_GAP_MS}ms)`}
                   >
                     <RotateCcw className="w-3 h-3" />
                     <span>Reset</span>
@@ -301,33 +323,64 @@ export const Header: React.FC<HeaderProps> = ({
                   </div>
                 </div>
 
-                <div className="grid grid-cols-3 gap-1.5">
+                <div className="space-y-1.5 border-t border-stone-800 pt-3">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="text-stone-400">Time word gap</span>
+                    <span className="font-mono font-semibold text-amber-400">
+                      {timeWordGapMs} ms
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    min={MIN_WORD_GAP_MS}
+                    max={MAX_WORD_GAP_MS}
+                    step={10}
+                    value={timeWordGapMs}
+                    onChange={(e) => onTimeWordGapChange(Number(e.target.value))}
+                    className="w-full accent-amber-500 cursor-pointer"
+                  />
+                  <div className="flex justify-between text-[10px] text-stone-500 font-mono">
+                    <span>0ms</span>
+                    <span>500ms</span>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-1.5">
                   <button
                     type="button"
                     onClick={handleTest4321}
-                    className="py-2 px-2 rounded-lg bg-stone-800 hover:bg-stone-700 border border-stone-700 text-xs font-medium text-stone-100 flex items-center justify-center space-x-1 transition-colors cursor-pointer"
+                    className="py-2 px-2.5 rounded-lg bg-stone-800 hover:bg-stone-700 border border-stone-700 text-xs font-medium text-stone-100 flex items-center justify-start space-x-1.5 transition-colors cursor-pointer"
                     title="Test classic number (4321)"
                   >
                     <Play className="w-3 h-3 text-amber-400 fill-current shrink-0" />
-                    <span>4321</span>
+                    <span>Classic (4321)</span>
                   </button>
                   <button
                     type="button"
                     onClick={handleTestPhone}
-                    className="py-2 px-2 rounded-lg bg-stone-800 hover:bg-stone-700 border border-stone-700 text-xs font-medium text-stone-100 flex items-center justify-center space-x-1 transition-colors cursor-pointer"
+                    className="py-2 px-2.5 rounded-lg bg-stone-800 hover:bg-stone-700 border border-stone-700 text-xs font-medium text-stone-100 flex items-center justify-start space-x-1.5 transition-colors cursor-pointer"
                     title="Test phone number (4321)"
                   >
                     <Play className="w-3 h-3 text-amber-400 fill-current shrink-0" />
-                    <span>Phone</span>
+                    <span>Phone (4321)</span>
                   </button>
                   <button
                     type="button"
                     onClick={handleTestDate}
-                    className="py-2 px-2 rounded-lg bg-stone-800 hover:bg-stone-700 border border-stone-700 text-xs font-medium text-stone-100 flex items-center justify-center space-x-1 transition-colors cursor-pointer"
+                    className="py-2 px-2.5 rounded-lg bg-stone-800 hover:bg-stone-700 border border-stone-700 text-xs font-medium text-stone-100 flex items-center justify-start space-x-1.5 transition-colors cursor-pointer"
                     title="Test date (01-10)"
                   >
                     <Play className="w-3 h-3 text-amber-400 fill-current shrink-0" />
-                    <span>Date</span>
+                    <span>Date (01-10)</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleTestTime}
+                    className="py-2 px-2.5 rounded-lg bg-stone-800 hover:bg-stone-700 border border-stone-700 text-xs font-medium text-stone-100 flex items-center justify-start space-x-1.5 transition-colors cursor-pointer"
+                    title={settings.language === 'ja' ? 'Test time (4:30)' : 'Test time (2:30)'}
+                  >
+                    <Play className="w-3 h-3 text-amber-400 fill-current shrink-0" />
+                    <span>{settings.language === 'ja' ? 'Time (4:30)' : 'Time (2:30)'}</span>
                   </button>
                 </div>
               </div>

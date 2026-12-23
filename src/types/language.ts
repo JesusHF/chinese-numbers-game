@@ -18,6 +18,7 @@ export interface LanguageUIText {
   audioOnlyLabel: string;
   inputPlaceholder: string;
   dateInputPlaceholder: string;
+  timeInputPlaceholder: string;
   correctLabel: string;
   incorrectLabel: string;
 }
