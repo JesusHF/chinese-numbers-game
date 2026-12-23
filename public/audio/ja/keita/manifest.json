@@ -1,479 +1,214 @@
 [
   {
     "key": "0",
-    "char": "ゼロ",
-    "pinyin": "zero",
-    "desc": "Zero",
-    "file": "0.wav",
-    "durationSec": 0.283,
-    "sizeBytes": 13644
+    "file": "0.wav"
   },
   {
     "key": "1",
-    "char": "いち",
-    "pinyin": "ichi",
-    "desc": "One",
-    "file": "1.wav",
-    "durationSec": 0.295,
-    "sizeBytes": 14206
+    "file": "1.wav"
   },
   {
     "key": "2",
-    "char": "に",
-    "pinyin": "ni",
-    "desc": "Two",
-    "file": "2.wav",
-    "durationSec": 0.14,
-    "sizeBytes": 6740
+    "file": "2.wav"
   },
   {
     "key": "3",
-    "char": "さん",
-    "pinyin": "san",
-    "desc": "Three",
-    "file": "3.wav",
-    "durationSec": 0.225,
-    "sizeBytes": 10856
+    "file": "3.wav"
   },
   {
     "key": "4",
-    "char": "よん",
-    "pinyin": "yon",
-    "desc": "Four (Phone / dates)",
-    "file": "4.wav",
-    "durationSec": 0.219,
-    "sizeBytes": 10572
+    "file": "4.wav"
   },
   {
     "key": "5",
-    "char": "ご",
-    "pinyin": "go",
-    "desc": "Five",
-    "file": "5.wav",
-    "durationSec": 0.135,
-    "sizeBytes": 6518
+    "file": "5.wav"
   },
   {
     "key": "6",
-    "char": "ろく",
-    "pinyin": "roku",
-    "desc": "Six",
-    "file": "6.wav",
-    "durationSec": 0.222,
-    "sizeBytes": 10698
+    "file": "6.wav"
   },
   {
     "key": "7",
-    "char": "なな",
-    "pinyin": "nana",
-    "desc": "Seven",
-    "file": "7.wav",
-    "durationSec": 0.22,
-    "sizeBytes": 10590
+    "file": "7.wav"
   },
   {
     "key": "8",
-    "char": "はち",
-    "pinyin": "hachi",
-    "desc": "Eight",
-    "file": "8.wav",
-    "durationSec": 0.304,
-    "sizeBytes": 14628
+    "file": "8.wav"
   },
   {
     "key": "9",
-    "char": "きゅう",
-    "pinyin": "kyū",
-    "desc": "Nine",
-    "file": "9.wav",
-    "durationSec": 0.223,
-    "sizeBytes": 10762
+    "file": "9.wav"
   },
   {
     "key": "10",
-    "char": "じゅう",
-    "pinyin": "jū",
-    "desc": "Ten",
-    "file": "10.wav",
-    "durationSec": 0.261,
-    "sizeBytes": 12576
+    "file": "10.wav"
   },
   {
     "key": "100",
-    "char": "ひゃく",
-    "pinyin": "hyaku",
-    "desc": "Hundred",
-    "file": "100.wav",
-    "durationSec": 0.268,
-    "sizeBytes": 12896
+    "file": "100.wav"
   },
   {
     "key": "1000",
-    "char": "せん",
-    "pinyin": "sen",
-    "desc": "Thousand",
-    "file": "1000.wav",
-    "durationSec": 0.265,
-    "sizeBytes": 12762
+    "file": "1000.wav"
   },
   {
     "key": "10000",
-    "char": "まん",
-    "pinyin": "man",
-    "desc": "Ten Thousand",
-    "file": "10000.wav",
-    "durationSec": 0.191,
-    "sizeBytes": 9202
+    "file": "10000.wav"
   },
   {
     "key": "100000000",
-    "char": "おく",
-    "pinyin": "oku",
-    "desc": "Hundred Million",
-    "file": "100000000.wav",
-    "durationSec": 0.265,
-    "sizeBytes": 12740
+    "file": "100000000.wav"
   },
   {
     "key": "300",
-    "char": "さんびゃく",
-    "pinyin": "sanbyaku",
-    "desc": "300 (sanbyaku)",
-    "file": "300.wav",
-    "durationSec": 0.521,
-    "sizeBytes": 25070
+    "file": "300.wav"
   },
   {
     "key": "600",
-    "char": "ろっぴゃく",
-    "pinyin": "roppyaku",
-    "desc": "600 (roppyaku)",
-    "file": "600.wav",
-    "durationSec": 0.486,
-    "sizeBytes": 23354
+    "file": "600.wav"
   },
   {
     "key": "800",
-    "char": "はっぴゃく",
-    "pinyin": "happyaku",
-    "desc": "800 (happyaku)",
-    "file": "800.wav",
-    "durationSec": 0.486,
-    "sizeBytes": 23364
+    "file": "800.wav"
   },
   {
     "key": "3000",
-    "char": "さんぜん",
-    "pinyin": "sanzen",
-    "desc": "3000 (sanzen)",
-    "file": "3000.wav",
-    "durationSec": 0.482,
-    "sizeBytes": 23170
+    "file": "3000.wav"
   },
   {
     "key": "8000",
-    "char": "はっせん",
-    "pinyin": "hassen",
-    "desc": "8000 (hassen)",
-    "file": "8000.wav",
-    "durationSec": 0.437,
-    "sizeBytes": 21008
+    "file": "8000.wav"
   },
   {
     "key": "4_shi",
-    "char": "し",
-    "pinyin": "shi",
-    "desc": "4 (shi, before 月/日)",
-    "file": "4_shi.wav",
-    "durationSec": 0.175,
-    "sizeBytes": 8444
+    "file": "4_shi.wav"
   },
   {
     "key": "7_shichi",
-    "char": "しち",
-    "pinyin": "shichi",
-    "desc": "7 (shichi, in dates)",
-    "file": "7_shichi.wav",
-    "durationSec": 0.356,
-    "sizeBytes": 17146
+    "file": "7_shichi.wav"
   },
   {
     "key": "9_ku",
-    "char": "く",
-    "pinyin": "ku",
-    "desc": "9 (ku, in dates)",
-    "file": "9_ku.wav",
-    "durationSec": 0.064,
-    "sizeBytes": 3114
+    "file": "9_ku.wav"
   },
   {
     "key": "no",
-    "char": "の",
-    "pinyin": "no",
-    "desc": "Phone number chunk separator",
-    "file": "no.wav",
-    "durationSec": 0.076,
-    "sizeBytes": 3674
+    "file": "no.wav"
   },
   {
     "key": "gatsu",
-    "char": "がつ",
-    "pinyin": "gatsu",
-    "desc": "Month (月)",
-    "file": "gatsu.wav",
-    "durationSec": 0.287,
-    "sizeBytes": 13818
+    "file": "gatsu.wav"
   },
   {
     "key": "nichi",
-    "char": "にち",
-    "pinyin": "nichi",
-    "desc": "Day (日)",
-    "file": "nichi.wav",
-    "durationSec": 0.362,
-    "sizeBytes": 17404
+    "file": "nichi.wav"
   },
   {
     "key": "nen",
-    "char": "ねん",
-    "pinyin": "nen",
-    "desc": "Year (年)",
-    "file": "nen.wav",
-    "durationSec": 0.244,
-    "sizeBytes": 11772
+    "file": "nen.wav"
   },
   {
     "key": "tsuitachi",
-    "char": "ついたち",
-    "pinyin": "tsuitachi",
-    "desc": "1st",
-    "file": "tsuitachi.wav",
-    "durationSec": 0.467,
-    "sizeBytes": 22458
+    "file": "tsuitachi.wav"
   },
   {
     "key": "futsuka",
-    "char": "ふつか",
-    "pinyin": "futsuka",
-    "desc": "2nd",
-    "file": "futsuka.wav",
-    "durationSec": 0.312,
-    "sizeBytes": 15006
+    "file": "futsuka.wav"
   },
   {
     "key": "mikka",
-    "char": "みっか",
-    "pinyin": "mikka",
-    "desc": "3rd",
-    "file": "mikka.wav",
-    "durationSec": 0.338,
-    "sizeBytes": 16244
+    "file": "mikka.wav"
   },
   {
     "key": "yokka",
-    "char": "よっか",
-    "pinyin": "yokka",
-    "desc": "4th",
-    "file": "yokka.wav",
-    "durationSec": 0.335,
-    "sizeBytes": 16124
+    "file": "yokka.wav"
   },
   {
     "key": "itsuka",
-    "char": "いつか",
-    "pinyin": "itsuka",
-    "desc": "5th",
-    "file": "itsuka.wav",
-    "durationSec": 0.332,
-    "sizeBytes": 15974
+    "file": "itsuka.wav"
   },
   {
     "key": "muika",
-    "char": "むいか",
-    "pinyin": "muika",
-    "desc": "6th",
-    "file": "muika.wav",
-    "durationSec": 0.358,
-    "sizeBytes": 17218
+    "file": "muika.wav"
   },
   {
     "key": "nanoka",
-    "char": "なのか",
-    "pinyin": "nanoka",
-    "desc": "7th",
-    "file": "nanoka.wav",
-    "durationSec": 0.367,
-    "sizeBytes": 17680
+    "file": "nanoka.wav"
   },
   {
     "key": "youka",
-    "char": "ようか",
-    "pinyin": "yōka",
-    "desc": "8th",
-    "file": "youka.wav",
-    "durationSec": 0.312,
-    "sizeBytes": 15026
+    "file": "youka.wav"
   },
   {
     "key": "kokonoka",
-    "char": "ここのか",
-    "pinyin": "kokonoka",
-    "desc": "9th",
-    "file": "kokonoka.wav",
-    "durationSec": 0.466,
-    "sizeBytes": 22408
+    "file": "kokonoka.wav"
   },
   {
     "key": "tooka",
-    "char": "とおか",
-    "pinyin": "tōka",
-    "desc": "10th",
-    "file": "tooka.wav",
-    "durationSec": 0.326,
-    "sizeBytes": 15706
+    "file": "tooka.wav"
   },
   {
     "key": "hatsuka",
-    "char": "はつか",
-    "pinyin": "hatsuka",
-    "desc": "20th",
-    "file": "hatsuka.wav",
-    "durationSec": 0.331,
-    "sizeBytes": 15934
+    "file": "hatsuka.wav"
   },
   {
     "key": "ji",
-    "char": "じ",
-    "pinyin": "ji",
-    "desc": "O'clock (時)",
-    "file": "ji.wav",
-    "durationSec": 0.2,
-    "sizeBytes": 9626
+    "file": "ji.wav"
   },
   {
     "key": "yoji",
-    "char": "よじ",
-    "pinyin": "yoji",
-    "desc": "4 o'clock",
-    "file": "yoji.wav",
-    "durationSec": 0.328,
-    "sizeBytes": 15768
+    "file": "yoji.wav"
   },
   {
     "key": "shichiji",
-    "char": "しちじ",
-    "pinyin": "shichiji",
-    "desc": "7 o'clock",
-    "file": "shichiji.wav",
-    "durationSec": 0.427,
-    "sizeBytes": 20550
+    "file": "shichiji.wav"
   },
   {
     "key": "kuji",
-    "char": "くじ",
-    "pinyin": "kuji",
-    "desc": "9 o'clock",
-    "file": "kuji.wav",
-    "durationSec": 0.314,
-    "sizeBytes": 15112
+    "file": "kuji.wav"
   },
   {
     "key": "han",
-    "char": "はん",
-    "pinyin": "han",
-    "desc": "Half past (半)",
-    "file": "han.wav",
-    "durationSec": 0.202,
-    "sizeBytes": 9758
+    "file": "han.wav"
   },
   {
     "key": "ippun",
-    "char": "いっぷん",
-    "pinyin": "ippun",
-    "desc": "1 minute",
-    "file": "ippun.wav",
-    "durationSec": 0.421,
-    "sizeBytes": 20232
+    "file": "ippun.wav"
   },
   {
     "key": "nifun",
-    "char": "にふん",
-    "pinyin": "nifun",
-    "desc": "2 minutes",
-    "file": "nifun.wav",
-    "durationSec": 0.359,
-    "sizeBytes": 17272
+    "file": "nifun.wav"
   },
   {
     "key": "sanpun",
-    "char": "さんぷん",
-    "pinyin": "sanpun",
-    "desc": "3 minutes",
-    "file": "sanpun.wav",
-    "durationSec": 0.465,
-    "sizeBytes": 22350
+    "file": "sanpun.wav"
   },
   {
     "key": "yonpun",
-    "char": "よんぷん",
-    "pinyin": "yonpun",
-    "desc": "4 minutes",
-    "file": "yonpun.wav",
-    "durationSec": 0.461,
-    "sizeBytes": 22154
+    "file": "yonpun.wav"
   },
   {
     "key": "gofun",
-    "char": "ごふん",
-    "pinyin": "gofun",
-    "desc": "5 minutes",
-    "file": "gofun.wav",
-    "durationSec": 0.414,
-    "sizeBytes": 19916
+    "file": "gofun.wav"
   },
   {
     "key": "roppun",
-    "char": "ろっぷん",
-    "pinyin": "roppun",
-    "desc": "6 minutes",
-    "file": "roppun.wav",
-    "durationSec": 0.474,
-    "sizeBytes": 22804
+    "file": "roppun.wav"
   },
   {
     "key": "nanafun",
-    "char": "ななふん",
-    "pinyin": "nanafun",
-    "desc": "7 minutes",
-    "file": "nanafun.wav",
-    "durationSec": 0.468,
-    "sizeBytes": 22516
+    "file": "nanafun.wav"
   },
   {
     "key": "happun",
-    "char": "はっぷん",
-    "pinyin": "happun",
-    "desc": "8 minutes",
-    "file": "happun.wav",
-    "durationSec": 0.407,
-    "sizeBytes": 19572
+    "file": "happun.wav"
   },
   {
     "key": "kyuufun",
-    "char": "きゅうふん",
-    "pinyin": "kyūfun",
-    "desc": "9 minutes",
-    "file": "kyuufun.wav",
-    "durationSec": 0.417,
-    "sizeBytes": 20040
+    "file": "kyuufun.wav"
   },
   {
     "key": "juppun",
-    "char": "じゅっぷん",
-    "pinyin": "juppun",
-    "desc": "10 minutes",
-    "file": "juppun.wav",
-    "durationSec": 0.475,
-    "sizeBytes": 22836
+    "file": "juppun.wav"
   }
 ]

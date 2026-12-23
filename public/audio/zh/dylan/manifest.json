@@ -1,245 +1,110 @@
 [
   {
     "key": "0",
-    "char": "零",
-    "pinyin": "líng",
-    "desc": "Zero",
-    "file": "0.wav",
-    "durationSec": 0.306,
-    "sizeBytes": 14756
+    "file": "0.wav"
   },
   {
     "key": "1",
-    "char": "一",
-    "pinyin": "yī",
-    "desc": "One (Standard)",
-    "file": "1.wav",
-    "durationSec": 0.262,
-    "sizeBytes": 12612
+    "file": "1.wav"
   },
   {
     "key": "2",
-    "char": "二",
-    "pinyin": "èr",
-    "desc": "Two (Standard/Digits)",
-    "file": "2.wav",
-    "durationSec": 0.345,
-    "sizeBytes": 16620
+    "file": "2.wav"
   },
   {
     "key": "2_liang",
-    "char": "两",
-    "pinyin": "liǎng",
-    "desc": "Two (Before 百, 千, 万, 亿)",
-    "file": "2_liang.wav",
-    "durationSec": 0.52,
-    "sizeBytes": 25022
+    "file": "2_liang.wav"
   },
   {
     "key": "3",
-    "char": "三",
-    "pinyin": "sān",
-    "desc": "Three",
-    "file": "3.wav",
-    "durationSec": 0.388,
-    "sizeBytes": 18688
+    "file": "3.wav"
   },
   {
     "key": "4",
-    "char": "四",
-    "pinyin": "sì",
-    "desc": "Four",
-    "file": "4.wav",
-    "durationSec": 0.464,
-    "sizeBytes": 22296
+    "file": "4.wav"
   },
   {
     "key": "5",
-    "char": "五",
-    "pinyin": "wǔ",
-    "desc": "Five",
-    "file": "5.wav",
-    "durationSec": 0.4,
-    "sizeBytes": 19246
+    "file": "5.wav"
   },
   {
     "key": "6",
-    "char": "六",
-    "pinyin": "liù",
-    "desc": "Six",
-    "file": "6.wav",
-    "durationSec": 0.453,
-    "sizeBytes": 21796
+    "file": "6.wav"
   },
   {
     "key": "7",
-    "char": "七",
-    "pinyin": "qī",
-    "desc": "Seven",
-    "file": "7.wav",
-    "durationSec": 0.437,
-    "sizeBytes": 21018
+    "file": "7.wav"
   },
   {
     "key": "8",
-    "char": "八",
-    "pinyin": "bā",
-    "desc": "Eight",
-    "file": "8.wav",
-    "durationSec": 0.2,
-    "sizeBytes": 9622
+    "file": "8.wav"
   },
   {
     "key": "9",
-    "char": "九",
-    "pinyin": "jiǔ",
-    "desc": "Nine",
-    "file": "9.wav",
-    "durationSec": 0.406,
-    "sizeBytes": 19542
+    "file": "9.wav"
   },
   {
     "key": "10",
-    "char": "十",
-    "pinyin": "shí",
-    "desc": "Ten",
-    "file": "10.wav",
-    "durationSec": 0.418,
-    "sizeBytes": 20102
+    "file": "10.wav"
   },
   {
     "key": "100",
-    "char": "百",
-    "pinyin": "bǎi",
-    "desc": "Hundred",
-    "file": "100.wav",
-    "durationSec": 0.326,
-    "sizeBytes": 15696
+    "file": "100.wav"
   },
   {
     "key": "1000",
-    "char": "千",
-    "pinyin": "qiān",
-    "desc": "Thousand",
-    "file": "1000.wav",
-    "durationSec": 0.501,
-    "sizeBytes": 24112
+    "file": "1000.wav"
   },
   {
     "key": "10000",
-    "char": "万",
-    "pinyin": "wàn",
-    "desc": "Ten Thousand (Myriad)",
-    "file": "10000.wav",
-    "durationSec": 0.288,
-    "sizeBytes": 13884
+    "file": "10000.wav"
   },
   {
     "key": "100000000",
-    "char": "亿",
-    "pinyin": "yì",
-    "desc": "Hundred Million",
-    "file": "100000000.wav",
-    "durationSec": 0.327,
-    "sizeBytes": 15762
+    "file": "100000000.wav"
   },
   {
     "key": "yao",
-    "char": "幺",
-    "pinyin": "yāo",
-    "desc": "One (Phone numbers / codes)",
-    "file": "yao.wav",
-    "durationSec": 0.249,
-    "sizeBytes": 12000
+    "file": "yao.wav"
   },
   {
     "key": "nian",
-    "char": "年",
-    "pinyin": "nián",
-    "desc": "Year",
-    "file": "nian.wav",
-    "durationSec": 0.823,
-    "sizeBytes": 39552
+    "file": "nian.wav"
   },
   {
     "key": "yue",
-    "char": "月",
-    "pinyin": "yuè",
-    "desc": "Month",
-    "file": "yue.wav",
-    "durationSec": 0.286,
-    "sizeBytes": 13780
+    "file": "yue.wav"
   },
   {
     "key": "hao",
-    "char": "号",
-    "pinyin": "hào",
-    "desc": "Day (Spoken)",
-    "file": "hao.wav",
-    "durationSec": 0.312,
-    "sizeBytes": 15014
+    "file": "hao.wav"
   },
   {
     "key": "ri",
-    "char": "日",
-    "pinyin": "rì",
-    "desc": "Day (Formal)",
-    "file": "ri.wav",
-    "durationSec": 0.325,
-    "sizeBytes": 15652
+    "file": "ri.wav"
   },
   {
     "key": "dian",
-    "char": "点",
-    "pinyin": "diǎn",
-    "desc": "O'clock / Hour",
-    "file": "dian.wav",
-    "durationSec": 0.443,
-    "sizeBytes": 21312
+    "file": "dian.wav"
   },
   {
     "key": "fen",
-    "char": "分",
-    "pinyin": "fēn",
-    "desc": "Minute",
-    "file": "fen.wav",
-    "durationSec": 0.377,
-    "sizeBytes": 18126
+    "file": "fen.wav"
   },
   {
     "key": "ban",
-    "char": "半",
-    "pinyin": "bàn",
-    "desc": "Half past (:30)",
-    "file": "ban.wav",
-    "durationSec": 0.192,
-    "sizeBytes": 9276
+    "file": "ban.wav"
   },
   {
     "key": "yike",
-    "char": "一刻",
-    "pinyin": "yī kè",
-    "desc": "Quarter past (:15)",
-    "file": "yike.wav",
-    "durationSec": 0.7,
-    "sizeBytes": 33662
+    "file": "yike.wav"
   },
   {
     "key": "sanke",
-    "char": "三刻",
-    "pinyin": "sān kè",
-    "desc": "Three quarters past (:45)",
-    "file": "sanke.wav",
-    "durationSec": 0.732,
-    "sizeBytes": 35180
+    "file": "sanke.wav"
   },
   {
     "key": "cha",
-    "char": "差",
-    "pinyin": "chà",
-    "desc": "Short of / minus minutes",
-    "file": "cha.wav",
-    "durationSec": 0.277,
-    "sizeBytes": 13328
+    "file": "cha.wav"
   }
 ]

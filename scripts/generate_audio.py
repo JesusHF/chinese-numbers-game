@@ -12,6 +12,7 @@ Usage:
     python3 scripts/generate_audio.py                 # all languages and voices
     python3 scripts/generate_audio.py --lang ja       # Japanese voices only
     python3 scripts/generate_audio.py --lang zh --voice serena
+    python3 scripts/generate_audio.py --config custom.json --lang ja
 """
 
 import argparse
@@ -24,146 +25,19 @@ import tempfile
 import wave
 
 AUDIO_BASE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "../public/audio"))
+DEFAULT_CONFIG_PATH = os.path.abspath(os.path.join(os.path.dirname(__file__), "audio_config.json"))
 
-ZH_TOKENS = [
-    # Digits 0-9
-    {"key": "0", "char": "零", "pinyin": "líng", "desc": "Zero"},
-    {"key": "1", "char": "一", "pinyin": "yī", "desc": "One (Standard)"},
-    {"key": "2", "char": "二", "pinyin": "èr", "desc": "Two (Standard/Digits)"},
-    {"key": "2_liang", "char": "两", "pinyin": "liǎng", "desc": "Two (Before 百, 千, 万, 亿)"},
-    {"key": "3", "char": "三", "pinyin": "sān", "desc": "Three"},
-    {"key": "4", "char": "四", "pinyin": "sì", "desc": "Four"},
-    {"key": "5", "char": "五", "pinyin": "wǔ", "desc": "Five"},
-    {"key": "6", "char": "六", "pinyin": "liù", "desc": "Six"},
-    {"key": "7", "char": "七", "pinyin": "qī", "desc": "Seven"},
-    {"key": "8", "char": "八", "pinyin": "bā", "desc": "Eight"},
-    {"key": "9", "char": "九", "pinyin": "jiǔ", "desc": "Nine"},
 
-    # Base units
-    {"key": "10", "char": "十", "pinyin": "shí", "desc": "Ten"},
-    {"key": "100", "char": "百", "pinyin": "bǎi", "desc": "Hundred"},
-    {"key": "1000", "char": "千", "pinyin": "qiān", "desc": "Thousand"},
-    {"key": "10000", "char": "万", "pinyin": "wàn", "desc": "Ten Thousand (Myriad)"},
-    {"key": "100000000", "char": "亿", "pinyin": "yì", "desc": "Hundred Million"},
+def load_audio_config(config_path=DEFAULT_CONFIG_PATH):
+    with open(config_path, "r", encoding="utf-8") as f:
+        config = json.load(f)
+    return config
 
-    # Phone number special
-    {"key": "yao", "char": "幺", "pinyin": "yāo", "desc": "One (Phone numbers / codes)"},
 
-    # Date units
-    {"key": "nian", "char": "年", "pinyin": "nián", "desc": "Year"},
-    {"key": "yue", "char": "月", "pinyin": "yuè", "desc": "Month"},
-    {"key": "hao", "char": "号", "pinyin": "hào", "desc": "Day (Spoken)"},
-    {"key": "ri", "char": "日", "pinyin": "rì", "desc": "Day (Formal)"},
-
-    # Time units & colloquial clock expressions
-    {"key": "dian", "char": "点", "pinyin": "diǎn", "desc": "O'clock / Hour"},
-    {"key": "fen", "char": "分", "pinyin": "fēn", "desc": "Minute"},
-    {"key": "ban", "char": "半", "pinyin": "bàn", "desc": "Half past (:30)"},
-    {"key": "yike", "char": "一刻", "pinyin": "yī kè", "desc": "Quarter past (:15)"},
-    {"key": "sanke", "char": "三刻", "pinyin": "sān kè", "desc": "Three quarters past (:45)"},
-    {"key": "cha", "char": "差", "pinyin": "chà", "desc": "Short of / minus minutes"},
-]
-
-JA_TOKENS = [
-    # Digits 0-9
-    {"key": "0", "char": "ゼロ", "pinyin": "zero", "desc": "Zero"},
-    {"key": "1", "char": "いち", "pinyin": "ichi", "desc": "One"},
-    {"key": "2", "char": "に", "pinyin": "ni", "desc": "Two"},
-    {"key": "3", "char": "さん", "pinyin": "san", "desc": "Three"},
-    {"key": "4", "char": "よん", "pinyin": "yon", "desc": "Four (Phone / dates)"},
-    {"key": "5", "char": "ご", "pinyin": "go", "desc": "Five"},
-    {"key": "6", "char": "ろく", "pinyin": "roku", "desc": "Six"},
-    {"key": "7", "char": "なな", "pinyin": "nana", "desc": "Seven"},
-    {"key": "8", "char": "はち", "pinyin": "hachi", "desc": "Eight"},
-    {"key": "9", "char": "きゅう", "pinyin": "kyū", "desc": "Nine"},
-
-    # Base units
-    {"key": "10", "char": "じゅう", "pinyin": "jū", "desc": "Ten"},
-    {"key": "100", "char": "ひゃく", "pinyin": "hyaku", "desc": "Hundred"},
-    {"key": "1000", "char": "せん", "pinyin": "sen", "desc": "Thousand"},
-    {"key": "10000", "char": "まん", "pinyin": "man", "desc": "Ten Thousand"},
-    {"key": "100000000", "char": "おく", "pinyin": "oku", "desc": "Hundred Million"},
-
-    # Rendaku sound shifts
-    {"key": "300", "char": "さんびゃく", "pinyin": "sanbyaku", "desc": "300 (sanbyaku)"},
-    {"key": "600", "char": "ろっぴゃく", "pinyin": "roppyaku", "desc": "600 (roppyaku)"},
-    {"key": "800", "char": "はっぴゃく", "pinyin": "happyaku", "desc": "800 (happyaku)"},
-    {"key": "3000", "char": "さんぜん", "pinyin": "sanzen", "desc": "3000 (sanzen)"},
-    {"key": "8000", "char": "はっせん", "pinyin": "hassen", "desc": "8000 (hassen)"},
-    {"key": "4_shi", "char": "し", "pinyin": "shi", "desc": "4 (shi, before 月/日)"},
-    {"key": "7_shichi", "char": "しち", "pinyin": "shichi", "desc": "7 (shichi, in dates)"},
-    {"key": "9_ku", "char": "く", "pinyin": "ku", "desc": "9 (ku, in dates)"},
-
-    # Phone number separator and date units
-    {"key": "no", "char": "の", "pinyin": "no", "desc": "Phone number chunk separator"},
-    {"key": "gatsu", "char": "がつ", "pinyin": "gatsu", "desc": "Month (月)"},
-    {"key": "nichi", "char": "にち", "pinyin": "nichi", "desc": "Day (日)"},
-    {"key": "nen", "char": "ねん", "pinyin": "nen", "desc": "Year (年)"},
-
-    # Irregular native day readings
-    {"key": "tsuitachi", "char": "ついたち", "pinyin": "tsuitachi", "desc": "1st"},
-    {"key": "futsuka", "char": "ふつか", "pinyin": "futsuka", "desc": "2nd"},
-    {"key": "mikka", "char": "みっか", "pinyin": "mikka", "desc": "3rd"},
-    {"key": "yokka", "char": "よっか", "pinyin": "yokka", "desc": "4th"},
-    {"key": "itsuka", "char": "いつか", "pinyin": "itsuka", "desc": "5th"},
-    {"key": "muika", "char": "むいか", "pinyin": "muika", "desc": "6th"},
-    {"key": "nanoka", "char": "なのか", "pinyin": "nanoka", "desc": "7th"},
-    {"key": "youka", "char": "ようか", "pinyin": "yōka", "desc": "8th"},
-    {"key": "kokonoka", "char": "ここのか", "pinyin": "kokonoka", "desc": "9th"},
-    {"key": "tooka", "char": "とおか", "pinyin": "tōka", "desc": "10th"},
-    {"key": "hatsuka", "char": "はつか", "pinyin": "hatsuka", "desc": "20th"},
-
-    # Time hours (regular suffix + irregular hours + half)
-    {"key": "ji", "char": "じ", "pinyin": "ji", "desc": "O'clock (時)"},
-    {"key": "yoji", "char": "よじ", "pinyin": "yoji", "desc": "4 o'clock"},
-    {"key": "shichiji", "char": "しちじ", "pinyin": "shichiji", "desc": "7 o'clock"},
-    {"key": "kuji", "char": "くじ", "pinyin": "kuji", "desc": "9 o'clock"},
-    {"key": "han", "char": "はん", "pinyin": "han", "desc": "Half past (半)"},
-
-    # Time minutes (combined rendaku/gemination-aware tokens for 0-59)
-    {"key": "ippun", "char": "いっぷん", "pinyin": "ippun", "desc": "1 minute"},
-    {"key": "nifun", "char": "にふん", "pinyin": "nifun", "desc": "2 minutes"},
-    {"key": "sanpun", "char": "さんぷん", "pinyin": "sanpun", "desc": "3 minutes"},
-    {"key": "yonpun", "char": "よんぷん", "pinyin": "yonpun", "desc": "4 minutes"},
-    {"key": "gofun", "char": "ごふん", "pinyin": "gofun", "desc": "5 minutes"},
-    {"key": "roppun", "char": "ろっぷん", "pinyin": "roppun", "desc": "6 minutes"},
-    {"key": "nanafun", "char": "ななふん", "pinyin": "nanafun", "desc": "7 minutes"},
-    {"key": "happun", "char": "はっぷん", "pinyin": "happun", "desc": "8 minutes"},
-    {"key": "kyuufun", "char": "きゅうふん", "pinyin": "kyūfun", "desc": "9 minutes"},
-    {"key": "juppun", "char": "じゅっぷん", "pinyin": "juppun", "desc": "10 minutes"},
-]
-
-QWEN3_DEFAULT_MODEL = "mlx-community/Qwen3-TTS-12Hz-1.7B-CustomVoice-8bit"
-QWEN3_ZH_INSTRUCT = "Speak clearly, naturally, and at a steady, neutral pace."
-
-LANGS = {
-    "zh": {
-        "voices": [
-            {
-                "id": "serena",
-                "name": "Serena",
-                "gender": "Female",
-                "backend": "mlx_qwen3",
-                "speaker": "Serena",
-            },
-            {
-                "id": "dylan",
-                "name": "Dylan",
-                "gender": "Male",
-                "backend": "mlx_qwen3",
-                "speaker": "Dylan",
-            },
-        ],
-        "tokens": ZH_TOKENS,
-    },
-    "ja": {
-        "voices": [
-            {"id": "nanami", "name": "Nanami", "gender": "Female", "backend": "edge_tts", "tts_voice": "ja-JP-NanamiNeural"},
-            {"id": "keita", "name": "Keita", "gender": "Male", "backend": "edge_tts", "tts_voice": "ja-JP-KeitaNeural"},
-        ],
-        "tokens": JA_TOKENS,
-    },
-}
+AUDIO_CONFIG = load_audio_config()
+QWEN3_DEFAULT_MODEL = AUDIO_CONFIG["qwen3"]["defaultModel"]
+QWEN3_ZH_INSTRUCT = AUDIO_CONFIG["qwen3"]["zhInstruct"]
+LANGS = AUDIO_CONFIG["languages"]
 
 
 def trim_and_fade_audio(input_wav_path, output_wav_path, threshold_ratio=0.02, pad_ms=0, fade_ms=10):
@@ -220,15 +94,10 @@ def trim_and_fade_audio(input_wav_path, output_wav_path, threshold_ratio=0.02, p
     return trimmed_frame_count / float(framerate)
 
 
-def build_manifest_entry(item, final_wav, duration):
+def build_manifest_entry(item):
     return {
         "key": item["key"],
-        "char": item["char"],
-        "pinyin": item["pinyin"],
-        "desc": item["desc"],
         "file": f"{item['key']}.wav",
-        "durationSec": round(duration, 3),
-        "sizeBytes": os.path.getsize(final_wav),
     }
 
 
@@ -275,7 +144,7 @@ async def generate_edge_tts_voice_assets(language, voice_conf, tokens, temp_dir,
 
         if only_keys and key not in only_keys:
             if key in existing_by_key:
-                manifest.append(existing_by_key[key])
+                manifest.append({"key": existing_by_key[key]["key"], "file": existing_by_key[key]["file"]})
             continue
 
         raw_mp3 = os.path.join(temp_dir, f"{language}_{voice_id}_{key}.mp3")
@@ -290,7 +159,7 @@ async def generate_edge_tts_voice_assets(language, voice_conf, tokens, temp_dir,
         ], check=True)
 
         duration = trim_and_fade_audio(raw_wav, final_wav)
-        manifest.append(build_manifest_entry(item, final_wav, duration))
+        manifest.append(build_manifest_entry(item))
         print(f"  ✓ [{language}/{voice_id}] {key:>9} ({item['pinyin']}) -> {duration:.3f}s")
 
         for temp_file in (raw_mp3, raw_wav):
@@ -322,7 +191,7 @@ def generate_qwen3_voice_assets(language, voice_conf, tokens, temp_dir, model, o
 
         if only_keys and key not in only_keys:
             if key in existing_by_key:
-                manifest.append(existing_by_key[key])
+                manifest.append({"key": existing_by_key[key]["key"], "file": existing_by_key[key]["file"]})
             continue
 
         raw_wav = os.path.join(temp_dir, f"{language}_{voice_id}_{key}_raw.wav")
@@ -348,7 +217,7 @@ def generate_qwen3_voice_assets(language, voice_conf, tokens, temp_dir, model, o
                 break
             print(f"  ! [{language}/{voice_id}] {key} attempt {attempt}/{max_attempts} had unusual duration ({duration:.3f}s), retrying...")
 
-        manifest.append(build_manifest_entry(item, final_wav, duration))
+        manifest.append(build_manifest_entry(item))
 
         warn = " [WARN: unusual duration]" if duration < 0.15 or duration > 0.90 else ""
         print(f"  ✓ [{language}/{voice_id}] {key:>9} ({item['pinyin']}) -> {duration:.3f}s{warn}")
@@ -378,14 +247,26 @@ def retrim_voice_assets(language, voice_conf, tokens):
             continue
 
         duration = trim_and_fade_audio(final_wav, final_wav, pad_ms=0)
-        manifest.append(build_manifest_entry(item, final_wav, duration))
+        manifest.append(build_manifest_entry(item))
         print(f"  ✓ [{language}/{voice_id}] {key:>9} ({item['pinyin']}) -> {duration:.3f}s")
 
     write_manifest(output_dir, manifest)
 
 
 async def main():
+    global AUDIO_CONFIG, QWEN3_DEFAULT_MODEL, QWEN3_ZH_INSTRUCT, LANGS
+
+    config_parser = argparse.ArgumentParser(add_help=False)
+    config_parser.add_argument("--config", default=DEFAULT_CONFIG_PATH)
+    config_args, _ = config_parser.parse_known_args()
+
+    AUDIO_CONFIG = load_audio_config(config_args.config)
+    QWEN3_DEFAULT_MODEL = AUDIO_CONFIG["qwen3"]["defaultModel"]
+    QWEN3_ZH_INSTRUCT = AUDIO_CONFIG["qwen3"]["zhInstruct"]
+    LANGS = AUDIO_CONFIG["languages"]
+
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--config", default=config_args.config, help="Path to audio config JSON")
     parser.add_argument("--lang", choices=["all", *LANGS], default="all")
     parser.add_argument("--voice", help="Generate only this voice id (requires --lang, not 'all')")
     parser.add_argument("--retrim", action="store_true", help="Re-trim existing WAV files in place with pad_ms=0")
