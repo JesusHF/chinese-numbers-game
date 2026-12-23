@@ -54,6 +54,14 @@ ZH_TOKENS = [
     {"key": "yue", "char": "月", "pinyin": "yuè", "desc": "Month"},
     {"key": "hao", "char": "号", "pinyin": "hào", "desc": "Day (Spoken)"},
     {"key": "ri", "char": "日", "pinyin": "rì", "desc": "Day (Formal)"},
+
+    # Time units & colloquial clock expressions
+    {"key": "dian", "char": "点", "pinyin": "diǎn", "desc": "O'clock / Hour"},
+    {"key": "fen", "char": "分", "pinyin": "fēn", "desc": "Minute"},
+    {"key": "ban", "char": "半", "pinyin": "bàn", "desc": "Half past (:30)"},
+    {"key": "yike", "char": "一刻", "pinyin": "yī kè", "desc": "Quarter past (:15)"},
+    {"key": "sanke", "char": "三刻", "pinyin": "sān kè", "desc": "Three quarters past (:45)"},
+    {"key": "cha", "char": "差", "pinyin": "chà", "desc": "Short of / minus minutes"},
 ]
 
 JA_TOKENS = [
@@ -104,6 +112,25 @@ JA_TOKENS = [
     {"key": "kokonoka", "char": "ここのか", "pinyin": "kokonoka", "desc": "9th"},
     {"key": "tooka", "char": "とおか", "pinyin": "tōka", "desc": "10th"},
     {"key": "hatsuka", "char": "はつか", "pinyin": "hatsuka", "desc": "20th"},
+
+    # Time hours (regular suffix + irregular hours + half)
+    {"key": "ji", "char": "じ", "pinyin": "ji", "desc": "O'clock (時)"},
+    {"key": "yoji", "char": "よじ", "pinyin": "yoji", "desc": "4 o'clock"},
+    {"key": "shichiji", "char": "しちじ", "pinyin": "shichiji", "desc": "7 o'clock"},
+    {"key": "kuji", "char": "くじ", "pinyin": "kuji", "desc": "9 o'clock"},
+    {"key": "han", "char": "はん", "pinyin": "han", "desc": "Half past (半)"},
+
+    # Time minutes (combined rendaku/gemination-aware tokens for 0-59)
+    {"key": "ippun", "char": "いっぷん", "pinyin": "ippun", "desc": "1 minute"},
+    {"key": "nifun", "char": "にふん", "pinyin": "nifun", "desc": "2 minutes"},
+    {"key": "sanpun", "char": "さんぷん", "pinyin": "sanpun", "desc": "3 minutes"},
+    {"key": "yonpun", "char": "よんぷん", "pinyin": "yonpun", "desc": "4 minutes"},
+    {"key": "gofun", "char": "ごふん", "pinyin": "gofun", "desc": "5 minutes"},
+    {"key": "roppun", "char": "ろっぷん", "pinyin": "roppun", "desc": "6 minutes"},
+    {"key": "nanafun", "char": "ななふん", "pinyin": "nanafun", "desc": "7 minutes"},
+    {"key": "happun", "char": "はっぷん", "pinyin": "happun", "desc": "8 minutes"},
+    {"key": "kyuufun", "char": "きゅうふん", "pinyin": "kyūfun", "desc": "9 minutes"},
+    {"key": "juppun", "char": "じゅっぷん", "pinyin": "juppun", "desc": "10 minutes"},
 ]
 
 QWEN3_DEFAULT_MODEL = "mlx-community/Qwen3-TTS-12Hz-1.7B-CustomVoice-8bit"
@@ -225,7 +252,7 @@ def write_pcm16_wav(wav_path, audio_samples, sample_rate):
         out_w.writeframes(pcm.tobytes())
 
 
-async def generate_edge_tts_voice_assets(language, voice_conf, tokens, temp_dir):
+async def generate_edge_tts_voice_assets(language, voice_conf, tokens, temp_dir, only_keys=None):
     import edge_tts
 
     voice_id = voice_conf["id"]
@@ -233,12 +260,23 @@ async def generate_edge_tts_voice_assets(language, voice_conf, tokens, temp_dir)
     output_dir = os.path.join(AUDIO_BASE_DIR, language, voice_id)
     os.makedirs(output_dir, exist_ok=True)
 
+    manifest_path = os.path.join(output_dir, "manifest.json")
+    existing_by_key = {}
+    if only_keys and os.path.exists(manifest_path):
+        with open(manifest_path, "r", encoding="utf-8") as f:
+            existing_by_key = {entry["key"]: entry for entry in json.load(f)}
+
     manifest = []
     print(f"\n--- {language}/{voice_id}: {voice_conf['name']} ({tts_voice}) ---")
 
     for item in tokens:
         key = item["key"]
         char = item["char"]
+
+        if only_keys and key not in only_keys:
+            if key in existing_by_key:
+                manifest.append(existing_by_key[key])
+            continue
 
         raw_mp3 = os.path.join(temp_dir, f"{language}_{voice_id}_{key}.mp3")
         raw_wav = os.path.join(temp_dir, f"{language}_{voice_id}_{key}_raw.wav")
@@ -351,7 +389,7 @@ async def main():
     parser.add_argument("--lang", choices=["all", *LANGS], default="all")
     parser.add_argument("--voice", help="Generate only this voice id (requires --lang, not 'all')")
     parser.add_argument("--retrim", action="store_true", help="Re-trim existing WAV files in place with pad_ms=0")
-    parser.add_argument("--keys", help="Comma-separated token keys to regenerate (Qwen3-TTS only)")
+    parser.add_argument("--keys", help="Comma-separated token keys to regenerate")
     parser.add_argument("--qwen3-model", default=QWEN3_DEFAULT_MODEL, help="Hugging Face / MLX model ID for Qwen3-TTS")
     args = parser.parse_args()
 
@@ -381,7 +419,7 @@ async def main():
                     qwen3_model = load_model(args.qwen3_model)
                 generate_qwen3_voice_assets(lang_id, voice_conf, lang_conf["tokens"], temp_dir, qwen3_model, only_keys=only_keys)
             else:
-                await generate_edge_tts_voice_assets(lang_id, voice_conf, lang_conf["tokens"], temp_dir)
+                await generate_edge_tts_voice_assets(lang_id, voice_conf, lang_conf["tokens"], temp_dir, only_keys=only_keys)
 
     print("\nAll requested audio assets processed successfully!")
 

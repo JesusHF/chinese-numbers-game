@@ -187,5 +187,59 @@
     "file": "ri.wav",
     "durationSec": 0.325,
     "sizeBytes": 15652
+  },
+  {
+    "key": "dian",
+    "char": "点",
+    "pinyin": "diǎn",
+    "desc": "O'clock / Hour",
+    "file": "dian.wav",
+    "durationSec": 0.443,
+    "sizeBytes": 21312
+  },
+  {
+    "key": "fen",
+    "char": "分",
+    "pinyin": "fēn",
+    "desc": "Minute",
+    "file": "fen.wav",
+    "durationSec": 0.377,
+    "sizeBytes": 18126
+  },
+  {
+    "key": "ban",
+    "char": "半",
+    "pinyin": "bàn",
+    "desc": "Half past (:30)",
+    "file": "ban.wav",
+    "durationSec": 0.192,
+    "sizeBytes": 9276
+  },
+  {
+    "key": "yike",
+    "char": "一刻",
+    "pinyin": "yī kè",
+    "desc": "Quarter past (:15)",
+    "file": "yike.wav",
+    "durationSec": 0.7,
+    "sizeBytes": 33662
+  },
+  {
+    "key": "sanke",
+    "char": "三刻",
+    "pinyin": "sān kè",
+    "desc": "Three quarters past (:45)",
+    "file": "sanke.wav",
+    "durationSec": 0.732,
+    "sizeBytes": 35180
+  },
+  {
+    "key": "cha",
+    "char": "差",
+    "pinyin": "chà",
+    "desc": "Short of / minus minutes",
+    "file": "cha.wav",
+    "durationSec": 0.277,
+    "sizeBytes": 13328
   }
 ]

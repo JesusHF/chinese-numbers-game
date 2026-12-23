@@ -340,5 +340,140 @@
     "file": "hatsuka.wav",
     "durationSec": 0.331,
     "sizeBytes": 15934
+  },
+  {
+    "key": "ji",
+    "char": "じ",
+    "pinyin": "ji",
+    "desc": "O'clock (時)",
+    "file": "ji.wav",
+    "durationSec": 0.2,
+    "sizeBytes": 9626
+  },
+  {
+    "key": "yoji",
+    "char": "よじ",
+    "pinyin": "yoji",
+    "desc": "4 o'clock",
+    "file": "yoji.wav",
+    "durationSec": 0.328,
+    "sizeBytes": 15768
+  },
+  {
+    "key": "shichiji",
+    "char": "しちじ",
+    "pinyin": "shichiji",
+    "desc": "7 o'clock",
+    "file": "shichiji.wav",
+    "durationSec": 0.427,
+    "sizeBytes": 20550
+  },
+  {
+    "key": "kuji",
+    "char": "くじ",
+    "pinyin": "kuji",
+    "desc": "9 o'clock",
+    "file": "kuji.wav",
+    "durationSec": 0.314,
+    "sizeBytes": 15112
+  },
+  {
+    "key": "han",
+    "char": "はん",
+    "pinyin": "han",
+    "desc": "Half past (半)",
+    "file": "han.wav",
+    "durationSec": 0.202,
+    "sizeBytes": 9758
+  },
+  {
+    "key": "ippun",
+    "char": "いっぷん",
+    "pinyin": "ippun",
+    "desc": "1 minute",
+    "file": "ippun.wav",
+    "durationSec": 0.421,
+    "sizeBytes": 20232
+  },
+  {
+    "key": "nifun",
+    "char": "にふん",
+    "pinyin": "nifun",
+    "desc": "2 minutes",
+    "file": "nifun.wav",
+    "durationSec": 0.359,
+    "sizeBytes": 17272
+  },
+  {
+    "key": "sanpun",
+    "char": "さんぷん",
+    "pinyin": "sanpun",
+    "desc": "3 minutes",
+    "file": "sanpun.wav",
+    "durationSec": 0.465,
+    "sizeBytes": 22350
+  },
+  {
+    "key": "yonpun",
+    "char": "よんぷん",
+    "pinyin": "yonpun",
+    "desc": "4 minutes",
+    "file": "yonpun.wav",
+    "durationSec": 0.461,
+    "sizeBytes": 22154
+  },
+  {
+    "key": "gofun",
+    "char": "ごふん",
+    "pinyin": "gofun",
+    "desc": "5 minutes",
+    "file": "gofun.wav",
+    "durationSec": 0.414,
+    "sizeBytes": 19916
+  },
+  {
+    "key": "roppun",
+    "char": "ろっぷん",
+    "pinyin": "roppun",
+    "desc": "6 minutes",
+    "file": "roppun.wav",
+    "durationSec": 0.474,
+    "sizeBytes": 22804
+  },
+  {
+    "key": "nanafun",
+    "char": "ななふん",
+    "pinyin": "nanafun",
+    "desc": "7 minutes",
+    "file": "nanafun.wav",
+    "durationSec": 0.468,
+    "sizeBytes": 22516
+  },
+  {
+    "key": "happun",
+    "char": "はっぷん",
+    "pinyin": "happun",
+    "desc": "8 minutes",
+    "file": "happun.wav",
+    "durationSec": 0.407,
+    "sizeBytes": 19572
+  },
+  {
+    "key": "kyuufun",
+    "char": "きゅうふん",
+    "pinyin": "kyūfun",
+    "desc": "9 minutes",
+    "file": "kyuufun.wav",
+    "durationSec": 0.417,
+    "sizeBytes": 20040
+  },
+  {
+    "key": "juppun",
+    "char": "じゅっぷん",
+    "pinyin": "juppun",
+    "desc": "10 minutes",
+    "file": "juppun.wav",
+    "durationSec": 0.475,
+    "sizeBytes": 22836
   }
 ]
