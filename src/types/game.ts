@@ -41,8 +41,8 @@ export interface NumberRange {
   max: number;
 }
 
-export const RANGE_MIN_OPTIONS = [0, 10, 100, 1000, 10000, 1000000] as const;
-export const RANGE_MAX_OPTIONS = [9, 99, 999, 9999, 99999, 9999999] as const;
+export const RANGE_MIN_OPTIONS = [0, 1, 10, 100, 1000, 10000, 1000000] as const;
+export const RANGE_MAX_OPTIONS = [9, 20, 99, 999, 9999, 99999, 9999999] as const;
 
 export const DEFAULT_RANGES_BY_DIFFICULTY: Record<DifficultyId, NumberRange> = {
   easy: { min: 0, max: 99 },
@@ -55,6 +55,8 @@ export interface Question {
   expectedAnswer: string;
   displayLabel: string;
   audioTokens: (string | { pause: number })[];
+  /** Per-voice audio token overrides, e.g. native chunk recordings for Chatterbox. */
+  audioTokensByVoice?: Record<string, (string | { pause: number })[]>;
   hanzi: string; // Native text representation (Hanzi / Kanji / Kana)
   pinyin: string; // Phonetic reading (Pinyin / Furigana / Romaji)
   breakdown?: string;

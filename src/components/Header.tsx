@@ -7,6 +7,7 @@ import { convertClassicNumber } from '../languages/zh/classicMode';
 import { convertJapaneseClassicNumber } from '../languages/ja/classicMode';
 import {
   audioPlayer,
+  getQuestionAudioTokens,
   DEFAULT_DATE_WORD_GAP_MS,
   DEFAULT_PHONE_WORD_GAP_MS,
   DEFAULT_TIME_WORD_GAP_MS,
@@ -89,7 +90,7 @@ export const Header: React.FC<HeaderProps> = ({
         ? convertJapaneseClassicNumber(4321)
         : convertClassicNumber(4321);
     audioPlayer.playTokens(
-      sample.audioTokens,
+      getQuestionAudioTokens(sample, settings.voice),
       1.0,
       settings.language,
       settings.voice,

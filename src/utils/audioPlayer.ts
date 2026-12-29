@@ -1,5 +1,13 @@
 import { LanguageId } from '../types/language';
-import { NumberTypeId } from '../types/game';
+import { NumberTypeId, Question } from '../types/game';
+
+/** Resolves the audio token sequence for a specific voice, falling back to the default sequence. */
+export function getQuestionAudioTokens(
+  question: Question,
+  voiceId: string
+): (string | { pause: number })[] {
+  return question.audioTokensByVoice?.[voiceId] ?? question.audioTokens;
+}
 
 export const DEFAULT_TOKEN_GAP_MS = 5;
 export const DEFAULT_TOKEN_GAP_MS_BY_LANGUAGE: Record<LanguageId, number> = {
@@ -270,7 +278,7 @@ export class AudioPlayer {
     tokens: (string | { pause: number })[],
     speed: number = 1.0,
     languageId: LanguageId = 'zh',
-    voiceId: string = 'serena',
+    voiceId: string = 'chatterbox',
     onEnded?: () => void,
     tokenGapMs?: number,
     wordGapMs?: number

@@ -10,7 +10,7 @@ export const chineseLanguage: LanguageDefinition = {
   name: 'Chinese',
   nativeName: '中文',
   flag: '🇨🇳',
-  defaultVoice: 'serena',
+  defaultVoice: 'chatterbox',
   voices: {
     serena: {
       id: 'serena',
@@ -23,6 +23,12 @@ export const chineseLanguage: LanguageDefinition = {
       name: 'Dylan',
       gender: 'Male',
       avatar: '👨',
+    },
+    chatterbox: {
+      id: 'chatterbox',
+      name: 'Chatterbox',
+      gender: 'Female',
+      avatar: '🎙️',
     },
   },
   uiText: {

@@ -6,7 +6,7 @@ const baseSettings: GameSettings = {
   language: 'zh',
   numberType: 'classic',
   difficulty: 'easy',
-  voice: 'serena',
+  voice: 'chatterbox',
   range: { min: 0, max: 99 },
   dateOptions: { includeYears: false },
   phoneOptions: { includeNo: true },
@@ -17,7 +17,8 @@ const baseSettings: GameSettings = {
 describe('language registry', () => {
   it('registers Chinese and Japanese with their own voices and generators', () => {
     expect(Object.keys(LANGUAGES)).toEqual(['zh', 'ja']);
-    expect(Object.keys(getLanguage('zh').voices)).toEqual(['serena', 'dylan']);
+    expect(Object.keys(getLanguage('zh').voices)).toEqual(['serena', 'dylan', 'chatterbox']);
+    expect(getLanguage('zh').defaultVoice).toBe('chatterbox');
     expect(Object.keys(getLanguage('ja').voices)).toEqual(['nanami', 'keita']);
   });
 

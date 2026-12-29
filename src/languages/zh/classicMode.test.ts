@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { convertClassicNumber } from './classicMode';
+import { buildChunkAudioTokens, convertClassicNumber } from './classicMode';
+import audioConfig from '../../../scripts/audio_config.json';
 
 describe('convertClassicNumber', () => {
   it('converts 0 correctly', () => {
@@ -23,6 +24,12 @@ describe('convertClassicNumber', () => {
     const q15 = convertClassicNumber(15);
     expect(q15.hanzi).toBe('十五');
     expect(q15.audioTokens).toEqual(['10', '5']);
+    expect(q15.audioTokensByVoice?.chatterbox).toEqual(['15']);
+
+    const q20 = convertClassicNumber(20);
+    expect(q20.hanzi).toBe('二十');
+    expect(q20.audioTokens).toEqual(['2', '10']);
+    expect(q20.audioTokensByVoice?.chatterbox).toEqual(['20']);
   });
 
   it('handles regular tens 20-99', () => {
@@ -62,5 +69,58 @@ describe('convertClassicNumber', () => {
     const q100m = convertClassicNumber(100000000);
     expect(q100m.hanzi).toBe('一亿');
     expect(q100m.audioTokens).toEqual(['1', '100000000']);
+  });
+});
+
+describe('buildChunkAudioTokens (Chatterbox native chunks)', () => {
+  it('uses whole-number chunks for 0-99', () => {
+    expect(buildChunkAudioTokens(0)).toEqual(['0']);
+    expect(buildChunkAudioTokens(15)).toEqual(['15']);
+    expect(buildChunkAudioTokens(20)).toEqual(['20']);
+    expect(buildChunkAudioTokens(99)).toEqual(['99']);
+  });
+
+  it('splits hundreds and tens into native chunks (980 -> 900 + 80)', () => {
+    expect(buildChunkAudioTokens(980)).toEqual(['900', '80']);
+    expect(buildChunkAudioTokens(105)).toEqual(['100', '0', '5']);
+    expect(buildChunkAudioTokens(200)).toEqual(['200']);
+  });
+
+  it('combines 万/亿 sections with strict 零 (10230 -> 10000 + 零 + 200 + 30)', () => {
+    expect(buildChunkAudioTokens(10230)).toEqual(['10000', '0', '200', '30']);
+    expect(buildChunkAudioTokens(120000)).toEqual(['12', 'wan']);
+    expect(buildChunkAudioTokens(20000)).toEqual(['2_liang', 'wan']);
+    expect(buildChunkAudioTokens(456789)).toEqual(['45', 'wan', '6000', '700', '89']);
+    expect(buildChunkAudioTokens(100000001)).toEqual(['100000000', '0', '1']);
+    expect(buildChunkAudioTokens(200000000)).toEqual(['2_liang', 'yi']);
+  });
+
+  it('exposes chunk tokens on generated classic questions', () => {
+    const q = convertClassicNumber(980);
+    expect(q.audioTokens).toEqual(['9', '100', '8', '10']);
+    expect(q.audioTokensByVoice?.chatterbox).toEqual(['900', '80']);
+  });
+
+  it('only emits tokens defined in audio_config for all numbers up to 9,999,999', () => {
+    const chunkKeys = new Set(
+      audioConfig.languages.zh.tokenSets.chunks.map((t) => t.key)
+    );
+    const legacyKeys = new Set(
+      audioConfig.languages.zh.tokenSets.legacy.map((t) => t.key)
+    );
+
+    for (let n = 0; n <= 9999; n++) {
+      for (const token of buildChunkAudioTokens(n)) {
+        expect(chunkKeys.has(String(token))).toBe(true);
+      }
+      for (const token of convertClassicNumber(n).audioTokens) {
+        expect(legacyKeys.has(String(token))).toBe(true);
+      }
+    }
+    for (const n of [10000, 10230, 98000, 100000, 456789, 1000000, 100000001, 9999999]) {
+      for (const token of buildChunkAudioTokens(n)) {
+        expect(chunkKeys.has(String(token))).toBe(true);
+      }
+    }
   });
 });

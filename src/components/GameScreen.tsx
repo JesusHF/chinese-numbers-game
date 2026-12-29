@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { GameSettings, Question, UserAnswerResult, DIFFICULTIES, NumberTypeId } from '../types/game';
-import { audioPlayer } from '../utils/audioPlayer';
+import { audioPlayer, getQuestionAudioTokens } from '../utils/audioPlayer';
 import { getLanguage } from '../languages';
 import { FeedbackCard } from './FeedbackCard';
 import { Volume2, Send, AlertCircle } from 'lucide-react';
@@ -71,7 +71,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({
   const playAudio = (speedMultiplier: number = 1.0) => {
     setIsPlayingAudio(true);
     audioPlayer.playTokens(
-      question.audioTokens,
+      getQuestionAudioTokens(question, settings.voice),
       diffConfig.speed * speedMultiplier,
       settings.language,
       settings.voice,

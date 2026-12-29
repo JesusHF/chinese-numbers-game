@@ -49,7 +49,7 @@ Open `http://localhost:5173` in your browser.
 - `npm run preview`: Previews production build locally.
 - `npm run test`: Runs unit tests via Vitest.
 - `python3 scripts/generate_audio.py`: Regenerates audio and silence-trims it into `public/audio/<lang>/<voice>/`.
-  - Chinese (`--lang zh`) uses local **Qwen3-TTS** via `mlx-audio` (Apple Silicon, Python 3.10+, e.g. `.venv-tts/bin/python scripts/generate_audio.py --lang zh`).
+  - Chinese (`--lang zh`) has three voices: **Chatterbox** (default, Chatterbox Multilingual V3 via `chatterbox-tts`, `language_id="zh"`), plus legacy **Serena** and **Dylan** (Qwen3-TTS via `mlx-audio`). V3 requires `pip install git+https://github.com/resemble-ai/chatterbox.git@master`; `--t3-model v2` selects the older PyPI checkpoint. Chatterbox uses native chunk recordings (0–99 as whole numbers, 一百..九百 / 一千..九千 / 一亿..九亿, 一万, 万/亿 suffixes, and strict 零) defined under `tokenSets.chunks` in `scripts/audio_config.json`; legacy voices keep their original `tokenSets.legacy` layout. Use `--voice chatterbox --skip-existing` to fill in only missing clips, or `--keys` to regenerate specific tokens.
   - Japanese (`--lang ja`) uses `edge-tts` (requires `pip install edge-tts` and internet). Use `--voice <id>` to limit generation to a single voice.
 
 ## License

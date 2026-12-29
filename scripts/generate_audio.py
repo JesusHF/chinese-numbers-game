@@ -2,16 +2,19 @@
 """
 Generate and precision-trim natural language number audio assets.
 
-- Chinese (zh): Qwen3-TTS CustomVoice via mlx-audio (local Apple Silicon GPU)
+- Chinese (zh): Chatterbox Multilingual V3 (default voice, native chunks) via chatterbox-tts,
+  plus legacy Qwen3-TTS voices (Serena/Dylan) via mlx-audio
 - Japanese (ja): edge-tts
 
-Outputs are written to public/audio/<language>/<voice>/ so each language can
-provide its own voices and token sets without changing the audio player.
+Outputs are written to public/audio/<language>/<voice>/ so each language and
+voice can provide its own token set without changing the audio player.
 
 Usage:
     python3 scripts/generate_audio.py                 # all languages and voices
     python3 scripts/generate_audio.py --lang ja       # Japanese voices only
-    python3 scripts/generate_audio.py --lang zh --voice serena
+    python3 scripts/generate_audio.py --lang zh --voice chatterbox
+    python3 scripts/generate_audio.py --lang zh --voice chatterbox --skip-existing
+    python3 scripts/generate_audio.py --lang zh --voice chatterbox --keys 1,2,3
     python3 scripts/generate_audio.py --config custom.json --lang ja
 """
 
@@ -37,6 +40,9 @@ def load_audio_config(config_path=DEFAULT_CONFIG_PATH):
 AUDIO_CONFIG = load_audio_config()
 QWEN3_DEFAULT_MODEL = AUDIO_CONFIG["qwen3"]["defaultModel"]
 QWEN3_ZH_INSTRUCT = AUDIO_CONFIG["qwen3"]["zhInstruct"]
+CHATTERBOX_DEFAULT_MODEL = AUDIO_CONFIG["chatterbox"]["model"]
+CHATTERBOX_DEFAULT_T3_MODEL = AUDIO_CONFIG["chatterbox"]["t3Model"]
+CHATTERBOX_DEFAULT_LANGUAGE_ID = AUDIO_CONFIG["chatterbox"]["languageId"]
 LANGS = AUDIO_CONFIG["languages"]
 
 
@@ -121,7 +127,7 @@ def write_pcm16_wav(wav_path, audio_samples, sample_rate):
         out_w.writeframes(pcm.tobytes())
 
 
-async def generate_edge_tts_voice_assets(language, voice_conf, tokens, temp_dir, only_keys=None):
+async def generate_edge_tts_voice_assets(language, voice_conf, tokens, temp_dir, only_keys=None, skip_existing=False):
     import edge_tts
 
     voice_id = voice_conf["id"]
@@ -151,6 +157,11 @@ async def generate_edge_tts_voice_assets(language, voice_conf, tokens, temp_dir,
         raw_wav = os.path.join(temp_dir, f"{language}_{voice_id}_{key}_raw.wav")
         final_wav = os.path.join(output_dir, f"{key}.wav")
 
+        if skip_existing and os.path.exists(final_wav):
+            manifest.append(build_manifest_entry(item))
+            print(f"  • [{language}/{voice_id}] {key:>9} (existing)")
+            continue
+
         await edge_tts.Communicate(char, tts_voice).save(raw_mp3)
 
         subprocess.run([
@@ -169,7 +180,7 @@ async def generate_edge_tts_voice_assets(language, voice_conf, tokens, temp_dir,
     write_manifest(output_dir, manifest)
 
 
-def generate_qwen3_voice_assets(language, voice_conf, tokens, temp_dir, model, only_keys=None):
+def generate_qwen3_voice_assets(language, voice_conf, tokens, temp_dir, model, only_keys=None, skip_existing=False):
     voice_id = voice_conf["id"]
     speaker = voice_conf["speaker"]
     output_dir = os.path.join(AUDIO_BASE_DIR, language, voice_id)
@@ -197,6 +208,11 @@ def generate_qwen3_voice_assets(language, voice_conf, tokens, temp_dir, model, o
         raw_wav = os.path.join(temp_dir, f"{language}_{voice_id}_{key}_raw.wav")
         final_wav = os.path.join(output_dir, f"{key}.wav")
 
+        if skip_existing and os.path.exists(final_wav):
+            manifest.append(build_manifest_entry(item))
+            print(f"  • [{language}/{voice_id}] {key:>9} (existing)")
+            continue
+
         duration = 0.0
         max_attempts = 4
         for attempt in range(1, max_attempts + 1):
@@ -220,6 +236,63 @@ def generate_qwen3_voice_assets(language, voice_conf, tokens, temp_dir, model, o
         manifest.append(build_manifest_entry(item))
 
         warn = " [WARN: unusual duration]" if duration < 0.15 or duration > 0.90 else ""
+        print(f"  ✓ [{language}/{voice_id}] {key:>9} ({item['pinyin']}) -> {duration:.3f}s{warn}")
+
+        if os.path.exists(raw_wav):
+            os.remove(raw_wav)
+
+    write_manifest(output_dir, manifest)
+
+
+def generate_chatterbox_voice_assets(language, voice_conf, tokens, temp_dir, model, only_keys=None, skip_existing=False):
+    voice_id = voice_conf["id"]
+    output_dir = os.path.join(AUDIO_BASE_DIR, language, voice_id)
+    os.makedirs(output_dir, exist_ok=True)
+
+    language_id = voice_conf.get("languageId", CHATTERBOX_DEFAULT_LANGUAGE_ID)
+    cfg_weight = voice_conf.get("cfgWeight", 0.5)
+    exaggeration = voice_conf.get("exaggeration", 0.5)
+    repetition_penalty = voice_conf.get("repetitionPenalty", 1.2)
+    sample_rate = getattr(model, "sr", 24000)
+
+    manifest_path = os.path.join(output_dir, "manifest.json")
+    existing_by_key = {}
+    if only_keys and os.path.exists(manifest_path):
+        with open(manifest_path, "r", encoding="utf-8") as f:
+            existing_by_key = {entry["key"]: entry for entry in json.load(f)}
+
+    manifest = []
+    print(f"\n--- {language}/{voice_id}: {voice_conf['name']} (Chatterbox language={language_id}) ---")
+
+    for item in tokens:
+        key = item["key"]
+        char = item["char"]
+
+        if only_keys and key not in only_keys:
+            if key in existing_by_key:
+                manifest.append({"key": existing_by_key[key]["key"], "file": existing_by_key[key]["file"]})
+            continue
+
+        raw_wav = os.path.join(temp_dir, f"{language}_{voice_id}_{key}_raw.wav")
+        final_wav = os.path.join(output_dir, f"{key}.wav")
+
+        if skip_existing and os.path.exists(final_wav):
+            manifest.append(build_manifest_entry(item))
+            print(f"  • [{language}/{voice_id}] {key:>9} (existing)")
+            continue
+
+        wav = model.generate(
+            char,
+            language_id=language_id,
+            cfg_weight=cfg_weight,
+            exaggeration=exaggeration,
+            repetition_penalty=repetition_penalty,
+        )
+        write_pcm16_wav(raw_wav, wav.detach().cpu().squeeze(), sample_rate)
+        duration = trim_and_fade_audio(raw_wav, final_wav)
+
+        manifest.append(build_manifest_entry(item))
+        warn = " [WARN: unusual duration]" if duration < 0.15 or duration > 1.20 else ""
         print(f"  ✓ [{language}/{voice_id}] {key:>9} ({item['pinyin']}) -> {duration:.3f}s{warn}")
 
         if os.path.exists(raw_wav):
@@ -254,7 +327,7 @@ def retrim_voice_assets(language, voice_conf, tokens):
 
 
 async def main():
-    global AUDIO_CONFIG, QWEN3_DEFAULT_MODEL, QWEN3_ZH_INSTRUCT, LANGS
+    global AUDIO_CONFIG, QWEN3_DEFAULT_MODEL, QWEN3_ZH_INSTRUCT, CHATTERBOX_DEFAULT_MODEL, CHATTERBOX_DEFAULT_T3_MODEL, CHATTERBOX_DEFAULT_LANGUAGE_ID, LANGS
 
     config_parser = argparse.ArgumentParser(add_help=False)
     config_parser.add_argument("--config", default=DEFAULT_CONFIG_PATH)
@@ -263,6 +336,9 @@ async def main():
     AUDIO_CONFIG = load_audio_config(config_args.config)
     QWEN3_DEFAULT_MODEL = AUDIO_CONFIG["qwen3"]["defaultModel"]
     QWEN3_ZH_INSTRUCT = AUDIO_CONFIG["qwen3"]["zhInstruct"]
+    CHATTERBOX_DEFAULT_MODEL = AUDIO_CONFIG["chatterbox"]["model"]
+    CHATTERBOX_DEFAULT_T3_MODEL = AUDIO_CONFIG["chatterbox"]["t3Model"]
+    CHATTERBOX_DEFAULT_LANGUAGE_ID = AUDIO_CONFIG["chatterbox"]["languageId"]
     LANGS = AUDIO_CONFIG["languages"]
 
     parser = argparse.ArgumentParser(description=__doc__)
@@ -270,11 +346,13 @@ async def main():
     parser.add_argument("--lang", choices=["all", *LANGS], default="all")
     parser.add_argument("--voice", help="Generate only this voice id (requires --lang, not 'all')")
     parser.add_argument("--retrim", action="store_true", help="Re-trim existing WAV files in place with pad_ms=0")
-    parser.add_argument("--keys", help="Comma-separated token keys to regenerate")
-    parser.add_argument("--qwen3-model", default=QWEN3_DEFAULT_MODEL, help="Hugging Face / MLX model ID for Qwen3-TTS")
+    parser.add_argument("--keys", help="Comma-separated token keys to regenerate (overrides config generateKeys)")
+    parser.add_argument("--skip-existing", action="store_true", help="Skip generation for keys whose WAV already exists")
+    parser.add_argument("--device", choices=["auto", "cpu", "cuda", "mps"], default="auto", help="Device for Chatterbox inference")
+    parser.add_argument("--t3-model", default=CHATTERBOX_DEFAULT_T3_MODEL, choices=["v2", "v3"], help="Chatterbox multilingual T3 checkpoint")
     args = parser.parse_args()
 
-    only_keys = {k.strip() for k in args.keys.split(",") if k.strip()} if args.keys else None
+    cli_keys = {k.strip() for k in args.keys.split(",") if k.strip()} if args.keys else None
 
     if args.voice and args.lang == "all":
         parser.error("--voice requires --lang zh or --lang ja")
@@ -282,25 +360,61 @@ async def main():
     temp_dir = os.path.join(tempfile.gettempdir(), "language_neural_tmp")
     os.makedirs(temp_dir, exist_ok=True)
 
+    chatterbox_model = None
     qwen3_model = None
+    device = args.device
 
     for lang_id, lang_conf in LANGS.items():
         if args.lang != "all" and args.lang != lang_id:
             continue
+        only_keys = cli_keys if cli_keys is not None else (
+            set(lang_conf["generateKeys"]) if "generateKeys" in lang_conf else None
+        )
         for voice_conf in lang_conf["voices"]:
             if args.voice and args.voice != voice_conf["id"]:
                 continue
+            token_set = voice_conf.get("tokenSet")
+            tokens = lang_conf["tokenSets"][token_set] if token_set else lang_conf["tokens"]
             if args.retrim:
-                retrim_voice_assets(lang_id, voice_conf, lang_conf["tokens"])
+                retrim_voice_assets(lang_id, voice_conf, tokens)
+            elif voice_conf["backend"] == "chatterbox":
+                if chatterbox_model is None:
+                    import torch
+                    from chatterbox.mtl_tts import ChatterboxMultilingualTTS
+
+                    resolved_device = device
+                    if resolved_device == "auto":
+                        resolved_device = (
+                            "cuda" if torch.cuda.is_available()
+                            else "mps" if torch.backends.mps.is_available()
+                            else "cpu"
+                        )
+                    if resolved_device == "cpu":
+                        torch.set_num_threads(min(4, os.cpu_count() or 1))
+                    print(f"Loading Chatterbox ({CHATTERBOX_DEFAULT_MODEL}, t3={args.t3_model}) on {resolved_device} ...")
+                    chatterbox_model = ChatterboxMultilingualTTS.from_pretrained(
+                        device=resolved_device,
+                        t3_model=args.t3_model,
+                    )
+                generate_chatterbox_voice_assets(
+                    lang_id, voice_conf, tokens, temp_dir, chatterbox_model,
+                    only_keys=only_keys, skip_existing=args.skip_existing,
+                )
             elif voice_conf["backend"] == "mlx_qwen3":
                 if qwen3_model is None:
                     from mlx_audio.tts.utils import load_model
 
-                    print(f"Loading Qwen3-TTS model: {args.qwen3_model} ...")
-                    qwen3_model = load_model(args.qwen3_model)
-                generate_qwen3_voice_assets(lang_id, voice_conf, lang_conf["tokens"], temp_dir, qwen3_model, only_keys=only_keys)
+                    print(f"Loading Qwen3-TTS model: {QWEN3_DEFAULT_MODEL} ...")
+                    qwen3_model = load_model(QWEN3_DEFAULT_MODEL)
+                generate_qwen3_voice_assets(
+                    lang_id, voice_conf, tokens, temp_dir, qwen3_model,
+                    only_keys=only_keys, skip_existing=args.skip_existing,
+                )
             else:
-                await generate_edge_tts_voice_assets(lang_id, voice_conf, lang_conf["tokens"], temp_dir, only_keys=only_keys)
+                await generate_edge_tts_voice_assets(
+                    lang_id, voice_conf, tokens, temp_dir,
+                    only_keys=only_keys, skip_existing=args.skip_existing,
+                )
 
     print("\nAll requested audio assets processed successfully!")
 

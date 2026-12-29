@@ -1,6 +1,6 @@
 import React from 'react';
 import { UserAnswerResult, DIFFICULTIES, GameSettings } from '../types/game';
-import { audioPlayer } from '../utils/audioPlayer';
+import { audioPlayer, getQuestionAudioTokens } from '../utils/audioPlayer';
 import { getLanguage } from '../languages';
 import { Trophy, RotateCcw, Volume2, CheckCircle2, XCircle, Sliders } from 'lucide-react';
 
@@ -30,7 +30,7 @@ export const ResultsScreen: React.FC<ResultsScreenProps> = ({
 
   const handleReplayResult = (res: UserAnswerResult) => {
     audioPlayer.playTokens(
-      res.question.audioTokens,
+      getQuestionAudioTokens(res.question, settings.voice),
       diffConfig.speed,
       settings.language,
       settings.voice,

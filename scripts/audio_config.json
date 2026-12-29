@@ -3,6 +3,11 @@
     "defaultModel": "mlx-community/Qwen3-TTS-12Hz-1.7B-CustomVoice-8bit",
     "zhInstruct": "Speak clearly, naturally, and at a steady, neutral pace."
   },
+  "chatterbox": {
+    "model": "ResembleAI/chatterbox",
+    "t3Model": "v3",
+    "languageId": "zh"
+  },
   "languages": {
     "zh": {
       "voices": [
@@ -11,180 +16,1046 @@
           "name": "Serena",
           "gender": "Female",
           "backend": "mlx_qwen3",
-          "speaker": "Serena"
+          "speaker": "Serena",
+          "tokenSet": "legacy"
         },
         {
           "id": "dylan",
           "name": "Dylan",
           "gender": "Male",
           "backend": "mlx_qwen3",
-          "speaker": "Dylan"
+          "speaker": "Dylan",
+          "tokenSet": "legacy"
+        },
+        {
+          "id": "chatterbox",
+          "name": "Chatterbox",
+          "gender": "Female",
+          "backend": "chatterbox",
+          "tokenSet": "chunks",
+          "default": true
         }
       ],
-      "tokens": [
-        {
-          "key": "0",
-          "char": "零",
-          "pinyin": "líng",
-          "desc": "Zero"
-        },
-        {
-          "key": "1",
-          "char": "一",
-          "pinyin": "yī",
-          "desc": "One (Standard)"
-        },
-        {
-          "key": "2",
-          "char": "二",
-          "pinyin": "èr",
-          "desc": "Two (Standard/Digits)"
-        },
-        {
-          "key": "2_liang",
-          "char": "两",
-          "pinyin": "liǎng",
-          "desc": "Two (Before 百, 千, 万, 亿)"
-        },
-        {
-          "key": "3",
-          "char": "三",
-          "pinyin": "sān",
-          "desc": "Three"
-        },
-        {
-          "key": "4",
-          "char": "四",
-          "pinyin": "sì",
-          "desc": "Four"
-        },
-        {
-          "key": "5",
-          "char": "五",
-          "pinyin": "wǔ",
-          "desc": "Five"
-        },
-        {
-          "key": "6",
-          "char": "六",
-          "pinyin": "liù",
-          "desc": "Six"
-        },
-        {
-          "key": "7",
-          "char": "七",
-          "pinyin": "qī",
-          "desc": "Seven"
-        },
-        {
-          "key": "8",
-          "char": "八",
-          "pinyin": "bā",
-          "desc": "Eight"
-        },
-        {
-          "key": "9",
-          "char": "九",
-          "pinyin": "jiǔ",
-          "desc": "Nine"
-        },
-        {
-          "key": "10",
-          "char": "十",
-          "pinyin": "shí",
-          "desc": "Ten"
-        },
-        {
-          "key": "100",
-          "char": "百",
-          "pinyin": "bǎi",
-          "desc": "Hundred"
-        },
-        {
-          "key": "1000",
-          "char": "千",
-          "pinyin": "qiān",
-          "desc": "Thousand"
-        },
-        {
-          "key": "10000",
-          "char": "万",
-          "pinyin": "wàn",
-          "desc": "Ten Thousand (Myriad)"
-        },
-        {
-          "key": "100000000",
-          "char": "亿",
-          "pinyin": "yì",
-          "desc": "Hundred Million"
-        },
-        {
-          "key": "yao",
-          "char": "幺",
-          "pinyin": "yāo",
-          "desc": "One (Phone numbers / codes)"
-        },
-        {
-          "key": "nian",
-          "char": "年",
-          "pinyin": "nián",
-          "desc": "Year"
-        },
-        {
-          "key": "yue",
-          "char": "月",
-          "pinyin": "yuè",
-          "desc": "Month"
-        },
-        {
-          "key": "hao",
-          "char": "号",
-          "pinyin": "hào",
-          "desc": "Day (Spoken)"
-        },
-        {
-          "key": "ri",
-          "char": "日",
-          "pinyin": "rì",
-          "desc": "Day (Formal)"
-        },
-        {
-          "key": "dian",
-          "char": "点",
-          "pinyin": "diǎn",
-          "desc": "O'clock / Hour"
-        },
-        {
-          "key": "fen",
-          "char": "分",
-          "pinyin": "fēn",
-          "desc": "Minute"
-        },
-        {
-          "key": "ban",
-          "char": "半",
-          "pinyin": "bàn",
-          "desc": "Half past (:30)"
-        },
-        {
-          "key": "yike",
-          "char": "一刻",
-          "pinyin": "yī kè",
-          "desc": "Quarter past (:15)"
-        },
-        {
-          "key": "sanke",
-          "char": "三刻",
-          "pinyin": "sān kè",
-          "desc": "Three quarters past (:45)"
-        },
-        {
-          "key": "cha",
-          "char": "差",
-          "pinyin": "chà",
-          "desc": "Short of / minus minutes"
-        }
-      ]
+      "tokenSets": {
+        "legacy": [
+          {
+            "key": "0",
+            "char": "零",
+            "pinyin": "líng",
+            "desc": "Zero"
+          },
+          {
+            "key": "1",
+            "char": "一",
+            "pinyin": "yī",
+            "desc": "One (Standard)"
+          },
+          {
+            "key": "2",
+            "char": "二",
+            "pinyin": "èr",
+            "desc": "Two (Standard/Digits)"
+          },
+          {
+            "key": "2_liang",
+            "char": "两",
+            "pinyin": "liǎng",
+            "desc": "Two (Before 百, 千, 万, 亿)"
+          },
+          {
+            "key": "3",
+            "char": "三",
+            "pinyin": "sān",
+            "desc": "Three"
+          },
+          {
+            "key": "4",
+            "char": "四",
+            "pinyin": "sì",
+            "desc": "Four"
+          },
+          {
+            "key": "5",
+            "char": "五",
+            "pinyin": "wǔ",
+            "desc": "Five"
+          },
+          {
+            "key": "6",
+            "char": "六",
+            "pinyin": "liù",
+            "desc": "Six"
+          },
+          {
+            "key": "7",
+            "char": "七",
+            "pinyin": "qī",
+            "desc": "Seven"
+          },
+          {
+            "key": "8",
+            "char": "八",
+            "pinyin": "bā",
+            "desc": "Eight"
+          },
+          {
+            "key": "9",
+            "char": "九",
+            "pinyin": "jiǔ",
+            "desc": "Nine"
+          },
+          {
+            "key": "10",
+            "char": "十",
+            "pinyin": "shí",
+            "desc": "Ten"
+          },
+          {
+            "key": "100",
+            "char": "百",
+            "pinyin": "bǎi",
+            "desc": "Hundred"
+          },
+          {
+            "key": "1000",
+            "char": "千",
+            "pinyin": "qiān",
+            "desc": "Thousand"
+          },
+          {
+            "key": "10000",
+            "char": "万",
+            "pinyin": "wàn",
+            "desc": "Ten Thousand (Myriad)"
+          },
+          {
+            "key": "100000000",
+            "char": "亿",
+            "pinyin": "yì",
+            "desc": "Hundred Million"
+          },
+          {
+            "key": "yao",
+            "char": "幺",
+            "pinyin": "yāo",
+            "desc": "One (Phone numbers / codes)"
+          },
+          {
+            "key": "nian",
+            "char": "年",
+            "pinyin": "nián",
+            "desc": "Year"
+          },
+          {
+            "key": "yue",
+            "char": "月",
+            "pinyin": "yuè",
+            "desc": "Month"
+          },
+          {
+            "key": "hao",
+            "char": "号",
+            "pinyin": "hào",
+            "desc": "Day (Spoken)"
+          },
+          {
+            "key": "ri",
+            "char": "日",
+            "pinyin": "rì",
+            "desc": "Day (Formal)"
+          },
+          {
+            "key": "dian",
+            "char": "点",
+            "pinyin": "diǎn",
+            "desc": "O'clock / Hour"
+          },
+          {
+            "key": "fen",
+            "char": "分",
+            "pinyin": "fēn",
+            "desc": "Minute"
+          },
+          {
+            "key": "ban",
+            "char": "半",
+            "pinyin": "bàn",
+            "desc": "Half past (:30)"
+          },
+          {
+            "key": "yike",
+            "char": "一刻",
+            "pinyin": "yī kè",
+            "desc": "Quarter past (:15)"
+          },
+          {
+            "key": "sanke",
+            "char": "三刻",
+            "pinyin": "sān kè",
+            "desc": "Three quarters past (:45)"
+          },
+          {
+            "key": "cha",
+            "char": "差",
+            "pinyin": "chà",
+            "desc": "Short of / minus minutes"
+          }
+        ],
+        "chunks": [
+          {
+            "key": "0",
+            "char": "零",
+            "pinyin": "líng",
+            "desc": "Number 0"
+          },
+          {
+            "key": "1",
+            "char": "一",
+            "pinyin": "yī",
+            "desc": "Number 1"
+          },
+          {
+            "key": "2",
+            "char": "二",
+            "pinyin": "èr",
+            "desc": "Number 2"
+          },
+          {
+            "key": "3",
+            "char": "三",
+            "pinyin": "sān",
+            "desc": "Number 3"
+          },
+          {
+            "key": "4",
+            "char": "四",
+            "pinyin": "sì",
+            "desc": "Number 4"
+          },
+          {
+            "key": "5",
+            "char": "五",
+            "pinyin": "wǔ",
+            "desc": "Number 5"
+          },
+          {
+            "key": "6",
+            "char": "六",
+            "pinyin": "liù",
+            "desc": "Number 6"
+          },
+          {
+            "key": "7",
+            "char": "七",
+            "pinyin": "qī",
+            "desc": "Number 7"
+          },
+          {
+            "key": "8",
+            "char": "八",
+            "pinyin": "bā",
+            "desc": "Number 8"
+          },
+          {
+            "key": "9",
+            "char": "九",
+            "pinyin": "jiǔ",
+            "desc": "Number 9"
+          },
+          {
+            "key": "10",
+            "char": "十",
+            "pinyin": "shí",
+            "desc": "Number 10"
+          },
+          {
+            "key": "11",
+            "char": "十一",
+            "pinyin": "shí yī",
+            "desc": "Number 11"
+          },
+          {
+            "key": "12",
+            "char": "十二",
+            "pinyin": "shí èr",
+            "desc": "Number 12"
+          },
+          {
+            "key": "13",
+            "char": "十三",
+            "pinyin": "shí sān",
+            "desc": "Number 13"
+          },
+          {
+            "key": "14",
+            "char": "十四",
+            "pinyin": "shí sì",
+            "desc": "Number 14"
+          },
+          {
+            "key": "15",
+            "char": "十五",
+            "pinyin": "shí wǔ",
+            "desc": "Number 15"
+          },
+          {
+            "key": "16",
+            "char": "十六",
+            "pinyin": "shí liù",
+            "desc": "Number 16"
+          },
+          {
+            "key": "17",
+            "char": "十七",
+            "pinyin": "shí qī",
+            "desc": "Number 17"
+          },
+          {
+            "key": "18",
+            "char": "十八",
+            "pinyin": "shí bā",
+            "desc": "Number 18"
+          },
+          {
+            "key": "19",
+            "char": "十九",
+            "pinyin": "shí jiǔ",
+            "desc": "Number 19"
+          },
+          {
+            "key": "20",
+            "char": "二十",
+            "pinyin": "èr shí",
+            "desc": "Number 20"
+          },
+          {
+            "key": "21",
+            "char": "二十一",
+            "pinyin": "èr shí yī",
+            "desc": "Number 21"
+          },
+          {
+            "key": "22",
+            "char": "二十二",
+            "pinyin": "èr shí èr",
+            "desc": "Number 22"
+          },
+          {
+            "key": "23",
+            "char": "二十三",
+            "pinyin": "èr shí sān",
+            "desc": "Number 23"
+          },
+          {
+            "key": "24",
+            "char": "二十四",
+            "pinyin": "èr shí sì",
+            "desc": "Number 24"
+          },
+          {
+            "key": "25",
+            "char": "二十五",
+            "pinyin": "èr shí wǔ",
+            "desc": "Number 25"
+          },
+          {
+            "key": "26",
+            "char": "二十六",
+            "pinyin": "èr shí liù",
+            "desc": "Number 26"
+          },
+          {
+            "key": "27",
+            "char": "二十七",
+            "pinyin": "èr shí qī",
+            "desc": "Number 27"
+          },
+          {
+            "key": "28",
+            "char": "二十八",
+            "pinyin": "èr shí bā",
+            "desc": "Number 28"
+          },
+          {
+            "key": "29",
+            "char": "二十九",
+            "pinyin": "èr shí jiǔ",
+            "desc": "Number 29"
+          },
+          {
+            "key": "30",
+            "char": "三十",
+            "pinyin": "sān shí",
+            "desc": "Number 30"
+          },
+          {
+            "key": "31",
+            "char": "三十一",
+            "pinyin": "sān shí yī",
+            "desc": "Number 31"
+          },
+          {
+            "key": "32",
+            "char": "三十二",
+            "pinyin": "sān shí èr",
+            "desc": "Number 32"
+          },
+          {
+            "key": "33",
+            "char": "三十三",
+            "pinyin": "sān shí sān",
+            "desc": "Number 33"
+          },
+          {
+            "key": "34",
+            "char": "三十四",
+            "pinyin": "sān shí sì",
+            "desc": "Number 34"
+          },
+          {
+            "key": "35",
+            "char": "三十五",
+            "pinyin": "sān shí wǔ",
+            "desc": "Number 35"
+          },
+          {
+            "key": "36",
+            "char": "三十六",
+            "pinyin": "sān shí liù",
+            "desc": "Number 36"
+          },
+          {
+            "key": "37",
+            "char": "三十七",
+            "pinyin": "sān shí qī",
+            "desc": "Number 37"
+          },
+          {
+            "key": "38",
+            "char": "三十八",
+            "pinyin": "sān shí bā",
+            "desc": "Number 38"
+          },
+          {
+            "key": "39",
+            "char": "三十九",
+            "pinyin": "sān shí jiǔ",
+            "desc": "Number 39"
+          },
+          {
+            "key": "40",
+            "char": "四十",
+            "pinyin": "sì shí",
+            "desc": "Number 40"
+          },
+          {
+            "key": "41",
+            "char": "四十一",
+            "pinyin": "sì shí yī",
+            "desc": "Number 41"
+          },
+          {
+            "key": "42",
+            "char": "四十二",
+            "pinyin": "sì shí èr",
+            "desc": "Number 42"
+          },
+          {
+            "key": "43",
+            "char": "四十三",
+            "pinyin": "sì shí sān",
+            "desc": "Number 43"
+          },
+          {
+            "key": "44",
+            "char": "四十四",
+            "pinyin": "sì shí sì",
+            "desc": "Number 44"
+          },
+          {
+            "key": "45",
+            "char": "四十五",
+            "pinyin": "sì shí wǔ",
+            "desc": "Number 45"
+          },
+          {
+            "key": "46",
+            "char": "四十六",
+            "pinyin": "sì shí liù",
+            "desc": "Number 46"
+          },
+          {
+            "key": "47",
+            "char": "四十七",
+            "pinyin": "sì shí qī",
+            "desc": "Number 47"
+          },
+          {
+            "key": "48",
+            "char": "四十八",
+            "pinyin": "sì shí bā",
+            "desc": "Number 48"
+          },
+          {
+            "key": "49",
+            "char": "四十九",
+            "pinyin": "sì shí jiǔ",
+            "desc": "Number 49"
+          },
+          {
+            "key": "50",
+            "char": "五十",
+            "pinyin": "wǔ shí",
+            "desc": "Number 50"
+          },
+          {
+            "key": "51",
+            "char": "五十一",
+            "pinyin": "wǔ shí yī",
+            "desc": "Number 51"
+          },
+          {
+            "key": "52",
+            "char": "五十二",
+            "pinyin": "wǔ shí èr",
+            "desc": "Number 52"
+          },
+          {
+            "key": "53",
+            "char": "五十三",
+            "pinyin": "wǔ shí sān",
+            "desc": "Number 53"
+          },
+          {
+            "key": "54",
+            "char": "五十四",
+            "pinyin": "wǔ shí sì",
+            "desc": "Number 54"
+          },
+          {
+            "key": "55",
+            "char": "五十五",
+            "pinyin": "wǔ shí wǔ",
+            "desc": "Number 55"
+          },
+          {
+            "key": "56",
+            "char": "五十六",
+            "pinyin": "wǔ shí liù",
+            "desc": "Number 56"
+          },
+          {
+            "key": "57",
+            "char": "五十七",
+            "pinyin": "wǔ shí qī",
+            "desc": "Number 57"
+          },
+          {
+            "key": "58",
+            "char": "五十八",
+            "pinyin": "wǔ shí bā",
+            "desc": "Number 58"
+          },
+          {
+            "key": "59",
+            "char": "五十九",
+            "pinyin": "wǔ shí jiǔ",
+            "desc": "Number 59"
+          },
+          {
+            "key": "60",
+            "char": "六十",
+            "pinyin": "liù shí",
+            "desc": "Number 60"
+          },
+          {
+            "key": "61",
+            "char": "六十一",
+            "pinyin": "liù shí yī",
+            "desc": "Number 61"
+          },
+          {
+            "key": "62",
+            "char": "六十二",
+            "pinyin": "liù shí èr",
+            "desc": "Number 62"
+          },
+          {
+            "key": "63",
+            "char": "六十三",
+            "pinyin": "liù shí sān",
+            "desc": "Number 63"
+          },
+          {
+            "key": "64",
+            "char": "六十四",
+            "pinyin": "liù shí sì",
+            "desc": "Number 64"
+          },
+          {
+            "key": "65",
+            "char": "六十五",
+            "pinyin": "liù shí wǔ",
+            "desc": "Number 65"
+          },
+          {
+            "key": "66",
+            "char": "六十六",
+            "pinyin": "liù shí liù",
+            "desc": "Number 66"
+          },
+          {
+            "key": "67",
+            "char": "六十七",
+            "pinyin": "liù shí qī",
+            "desc": "Number 67"
+          },
+          {
+            "key": "68",
+            "char": "六十八",
+            "pinyin": "liù shí bā",
+            "desc": "Number 68"
+          },
+          {
+            "key": "69",
+            "char": "六十九",
+            "pinyin": "liù shí jiǔ",
+            "desc": "Number 69"
+          },
+          {
+            "key": "70",
+            "char": "七十",
+            "pinyin": "qī shí",
+            "desc": "Number 70"
+          },
+          {
+            "key": "71",
+            "char": "七十一",
+            "pinyin": "qī shí yī",
+            "desc": "Number 71"
+          },
+          {
+            "key": "72",
+            "char": "七十二",
+            "pinyin": "qī shí èr",
+            "desc": "Number 72"
+          },
+          {
+            "key": "73",
+            "char": "七十三",
+            "pinyin": "qī shí sān",
+            "desc": "Number 73"
+          },
+          {
+            "key": "74",
+            "char": "七十四",
+            "pinyin": "qī shí sì",
+            "desc": "Number 74"
+          },
+          {
+            "key": "75",
+            "char": "七十五",
+            "pinyin": "qī shí wǔ",
+            "desc": "Number 75"
+          },
+          {
+            "key": "76",
+            "char": "七十六",
+            "pinyin": "qī shí liù",
+            "desc": "Number 76"
+          },
+          {
+            "key": "77",
+            "char": "七十七",
+            "pinyin": "qī shí qī",
+            "desc": "Number 77"
+          },
+          {
+            "key": "78",
+            "char": "七十八",
+            "pinyin": "qī shí bā",
+            "desc": "Number 78"
+          },
+          {
+            "key": "79",
+            "char": "七十九",
+            "pinyin": "qī shí jiǔ",
+            "desc": "Number 79"
+          },
+          {
+            "key": "80",
+            "char": "八十",
+            "pinyin": "bā shí",
+            "desc": "Number 80"
+          },
+          {
+            "key": "81",
+            "char": "八十一",
+            "pinyin": "bā shí yī",
+            "desc": "Number 81"
+          },
+          {
+            "key": "82",
+            "char": "八十二",
+            "pinyin": "bā shí èr",
+            "desc": "Number 82"
+          },
+          {
+            "key": "83",
+            "char": "八十三",
+            "pinyin": "bā shí sān",
+            "desc": "Number 83"
+          },
+          {
+            "key": "84",
+            "char": "八十四",
+            "pinyin": "bā shí sì",
+            "desc": "Number 84"
+          },
+          {
+            "key": "85",
+            "char": "八十五",
+            "pinyin": "bā shí wǔ",
+            "desc": "Number 85"
+          },
+          {
+            "key": "86",
+            "char": "八十六",
+            "pinyin": "bā shí liù",
+            "desc": "Number 86"
+          },
+          {
+            "key": "87",
+            "char": "八十七",
+            "pinyin": "bā shí qī",
+            "desc": "Number 87"
+          },
+          {
+            "key": "88",
+            "char": "八十八",
+            "pinyin": "bā shí bā",
+            "desc": "Number 88"
+          },
+          {
+            "key": "89",
+            "char": "八十九",
+            "pinyin": "bā shí jiǔ",
+            "desc": "Number 89"
+          },
+          {
+            "key": "90",
+            "char": "九十",
+            "pinyin": "jiǔ shí",
+            "desc": "Number 90"
+          },
+          {
+            "key": "91",
+            "char": "九十一",
+            "pinyin": "jiǔ shí yī",
+            "desc": "Number 91"
+          },
+          {
+            "key": "92",
+            "char": "九十二",
+            "pinyin": "jiǔ shí èr",
+            "desc": "Number 92"
+          },
+          {
+            "key": "93",
+            "char": "九十三",
+            "pinyin": "jiǔ shí sān",
+            "desc": "Number 93"
+          },
+          {
+            "key": "94",
+            "char": "九十四",
+            "pinyin": "jiǔ shí sì",
+            "desc": "Number 94"
+          },
+          {
+            "key": "95",
+            "char": "九十五",
+            "pinyin": "jiǔ shí wǔ",
+            "desc": "Number 95"
+          },
+          {
+            "key": "96",
+            "char": "九十六",
+            "pinyin": "jiǔ shí liù",
+            "desc": "Number 96"
+          },
+          {
+            "key": "97",
+            "char": "九十七",
+            "pinyin": "jiǔ shí qī",
+            "desc": "Number 97"
+          },
+          {
+            "key": "98",
+            "char": "九十八",
+            "pinyin": "jiǔ shí bā",
+            "desc": "Number 98"
+          },
+          {
+            "key": "99",
+            "char": "九十九",
+            "pinyin": "jiǔ shí jiǔ",
+            "desc": "Number 99"
+          },
+          {
+            "key": "100",
+            "char": "一百",
+            "pinyin": "yī bǎi",
+            "desc": "100 (一百)"
+          },
+          {
+            "key": "200",
+            "char": "两百",
+            "pinyin": "liǎng bǎi",
+            "desc": "200 (两百)"
+          },
+          {
+            "key": "300",
+            "char": "三百",
+            "pinyin": "sān bǎi",
+            "desc": "300 (三百)"
+          },
+          {
+            "key": "400",
+            "char": "四百",
+            "pinyin": "sì bǎi",
+            "desc": "400 (四百)"
+          },
+          {
+            "key": "500",
+            "char": "五百",
+            "pinyin": "wǔ bǎi",
+            "desc": "500 (五百)"
+          },
+          {
+            "key": "600",
+            "char": "六百",
+            "pinyin": "liù bǎi",
+            "desc": "600 (六百)"
+          },
+          {
+            "key": "700",
+            "char": "七百",
+            "pinyin": "qī bǎi",
+            "desc": "700 (七百)"
+          },
+          {
+            "key": "800",
+            "char": "八百",
+            "pinyin": "bā bǎi",
+            "desc": "800 (八百)"
+          },
+          {
+            "key": "900",
+            "char": "九百",
+            "pinyin": "jiǔ bǎi",
+            "desc": "900 (九百)"
+          },
+          {
+            "key": "1000",
+            "char": "一千",
+            "pinyin": "yī qiān",
+            "desc": "1000 (一千)"
+          },
+          {
+            "key": "2000",
+            "char": "两千",
+            "pinyin": "liǎng qiān",
+            "desc": "2000 (两千)"
+          },
+          {
+            "key": "3000",
+            "char": "三千",
+            "pinyin": "sān qiān",
+            "desc": "3000 (三千)"
+          },
+          {
+            "key": "4000",
+            "char": "四千",
+            "pinyin": "sì qiān",
+            "desc": "4000 (四千)"
+          },
+          {
+            "key": "5000",
+            "char": "五千",
+            "pinyin": "wǔ qiān",
+            "desc": "5000 (五千)"
+          },
+          {
+            "key": "6000",
+            "char": "六千",
+            "pinyin": "liù qiān",
+            "desc": "6000 (六千)"
+          },
+          {
+            "key": "7000",
+            "char": "七千",
+            "pinyin": "qī qiān",
+            "desc": "7000 (七千)"
+          },
+          {
+            "key": "8000",
+            "char": "八千",
+            "pinyin": "bā qiān",
+            "desc": "8000 (八千)"
+          },
+          {
+            "key": "9000",
+            "char": "九千",
+            "pinyin": "jiǔ qiān",
+            "desc": "9000 (九千)"
+          },
+          {
+            "key": "100000000",
+            "char": "一亿",
+            "pinyin": "yī yì",
+            "desc": "100000000 (一亿)"
+          },
+          {
+            "key": "200000000",
+            "char": "两亿",
+            "pinyin": "liǎng yì",
+            "desc": "200000000 (两亿)"
+          },
+          {
+            "key": "300000000",
+            "char": "三亿",
+            "pinyin": "sān yì",
+            "desc": "300000000 (三亿)"
+          },
+          {
+            "key": "400000000",
+            "char": "四亿",
+            "pinyin": "sì yì",
+            "desc": "400000000 (四亿)"
+          },
+          {
+            "key": "500000000",
+            "char": "五亿",
+            "pinyin": "wǔ yì",
+            "desc": "500000000 (五亿)"
+          },
+          {
+            "key": "600000000",
+            "char": "六亿",
+            "pinyin": "liù yì",
+            "desc": "600000000 (六亿)"
+          },
+          {
+            "key": "700000000",
+            "char": "七亿",
+            "pinyin": "qī yì",
+            "desc": "700000000 (七亿)"
+          },
+          {
+            "key": "800000000",
+            "char": "八亿",
+            "pinyin": "bā yì",
+            "desc": "800000000 (八亿)"
+          },
+          {
+            "key": "900000000",
+            "char": "九亿",
+            "pinyin": "jiǔ yì",
+            "desc": "900000000 (九亿)"
+          },
+          {
+            "key": "10000",
+            "char": "一万",
+            "pinyin": "yī wàn",
+            "desc": "10000 (一万)"
+          },
+          {
+            "key": "wan",
+            "char": "万",
+            "pinyin": "wàn",
+            "desc": "Ten Thousand (suffix)"
+          },
+          {
+            "key": "yi",
+            "char": "亿",
+            "pinyin": "yì",
+            "desc": "Hundred Million (suffix)"
+          },
+          {
+            "key": "2_liang",
+            "char": "两",
+            "pinyin": "liǎng",
+            "desc": "Two (Before 百, 千, 万, 亿)"
+          },
+          {
+            "key": "yao",
+            "char": "幺",
+            "pinyin": "yāo",
+            "desc": "One (Phone numbers / codes)"
+          },
+          {
+            "key": "nian",
+            "char": "年",
+            "pinyin": "nián",
+            "desc": "Year"
+          },
+          {
+            "key": "yue",
+            "char": "月",
+            "pinyin": "yuè",
+            "desc": "Month"
+          },
+          {
+            "key": "hao",
+            "char": "号",
+            "pinyin": "hào",
+            "desc": "Day (Spoken)"
+          },
+          {
+            "key": "ri",
+            "char": "日",
+            "pinyin": "rì",
+            "desc": "Day (Formal)"
+          },
+          {
+            "key": "dian",
+            "char": "点",
+            "pinyin": "diǎn",
+            "desc": "O'clock / Hour"
+          },
+          {
+            "key": "fen",
+            "char": "分",
+            "pinyin": "fēn",
+            "desc": "Minute"
+          },
+          {
+            "key": "ban",
+            "char": "半",
+            "pinyin": "bàn",
+            "desc": "Half past (:30)"
+          },
+          {
+            "key": "yike",
+            "char": "一刻",
+            "pinyin": "yī kè",
+            "desc": "Quarter past (:15)"
+          },
+          {
+            "key": "sanke",
+            "char": "三刻",
+            "pinyin": "sān kè",
+            "desc": "Three quarters past (:45)"
+          },
+          {
+            "key": "cha",
+            "char": "差",
+            "pinyin": "chà",
+            "desc": "Short of / minus minutes"
+          }
+        ]
+      }
     },
     "ja": {
       "voices": [

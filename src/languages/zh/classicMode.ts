@@ -96,8 +96,78 @@ function convertSection(num: number, isHighestSection: boolean): { tokens: strin
 }
 
 /**
+ * Splits a 1..9999 section into native spoken chunks (e.g. 980 -> 九百 + 八十,
+ * 105 -> 一百 + 零 + 五) using the Chatterbox chunk token set.
+ */
+function convertSectionToChunkTokens(section: number): string[] {
+  const chunks: string[] = [];
+  const thousands = Math.floor(section / 1000);
+  const hundreds = Math.floor((section % 1000) / 100);
+  const rest = section % 100;
+
+  if (thousands > 0) chunks.push(String(thousands * 1000));
+  if (hundreds > 0) chunks.push(String(hundreds * 100));
+
+  if (rest > 0) {
+    const needsZero =
+      (thousands > 0 && hundreds === 0) ||
+      ((thousands > 0 || hundreds > 0) && rest < 10);
+    if (needsZero) chunks.push('0');
+    chunks.push(String(rest));
+  }
+
+  return chunks;
+}
+
+/**
+ * Builds audio tokens from complete, naturally pronounced chunks for the
+ * Chatterbox voice: 0-99 as whole numbers, 100-900 / 1000-9000 / 一亿..九亿
+ * as single phrases, plus 零 where Mandarin requires it.
+ */
+export function buildChunkAudioTokens(num: number): (string | { pause: number })[] {
+  if (num === 0) return ['0'];
+
+  const yi = Math.floor(num / 100000000);
+  const wan = Math.floor((num % 100000000) / 10000);
+  const units = num % 10000;
+  const tokens: string[] = [];
+
+  if (yi > 0) {
+    if (yi === 1) {
+      tokens.push('100000000');
+    } else if (yi === 2) {
+      tokens.push('2_liang', 'yi');
+    } else {
+      tokens.push(...convertSectionToChunkTokens(yi), 'yi');
+    }
+  }
+
+  if (wan > 0) {
+    if (yi > 0 && wan < 1000) tokens.push('0');
+    if (wan === 1) {
+      tokens.push('10000');
+    } else if (wan === 2) {
+      tokens.push('2_liang', 'wan');
+    } else {
+      tokens.push(...convertSectionToChunkTokens(wan), 'wan');
+    }
+  } else if (yi > 0 && units > 0) {
+    tokens.push('0');
+  }
+
+  if (units > 0) {
+    if ((yi > 0 || wan > 0) && units < 1000 && tokens[tokens.length - 1] !== '0') {
+      tokens.push('0');
+    }
+    tokens.push(...convertSectionToChunkTokens(units));
+  }
+
+  return tokens;
+}
+
+/**
  * Converts any non-negative integer (up to 9,999,999,999) into:
- * - audio token array
+ * - audio token array (legacy digit-by-digit voices) and per-voice chunk overrides
  * - hanzi string
  * - tone-marked pinyin string
  * - structural explanation breakdown
@@ -109,6 +179,7 @@ export function convertClassicNumber(num: number): Question {
       expectedAnswer: '0',
       displayLabel: '0',
       audioTokens: ['0'],
+      audioTokensByVoice: { chatterbox: buildChunkAudioTokens(0) },
       hanzi: '零',
       pinyin: 'líng',
       breakdown: '0 (零 líng)',
@@ -175,6 +246,7 @@ export function convertClassicNumber(num: number): Question {
     expectedAnswer: String(num),
     displayLabel: num.toLocaleString(),
     audioTokens: tokens,
+    audioTokensByVoice: { chatterbox: buildChunkAudioTokens(num) },
     hanzi: hanzi.join(''),
     pinyin: pinyin.join(' '),
     breakdown: breakdownParts.join(' + ') || String(num),
