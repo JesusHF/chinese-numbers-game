@@ -18,23 +18,23 @@ export const DIFFICULTIES: Record<DifficultyId, DifficultyConfig> = {
   easy: {
     id: 'easy',
     name: 'Easy',
-    speed: 0.9,
+    speed: 0.7,
     visualClues: true,
-    description: '0.9x speed • Visual guides visible',
+    description: '0.7x speed • Visual guides visible',
   },
   medium: {
     id: 'medium',
     name: 'Medium',
-    speed: 1.0,
+    speed: 0.8,
     visualClues: false,
-    description: '1.0x speed • Strict audio-only (no visual clues)',
+    description: '0.8x speed • Strict audio-only (no visual clues)',
   },
   hard: {
     id: 'hard',
     name: 'Hard',
-    speed: 1.2,
+    speed: 0.9,
     visualClues: false,
-    description: '1.2x speed • Fast audio-only (no visual clues)',
+    description: '0.9x speed • Fast audio-only (no visual clues)',
   },
 };
 
