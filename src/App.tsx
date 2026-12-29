@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { GameSettings, Question, UserAnswerResult, DEFAULT_RANGES_BY_DIFFICULTY } from './types/game';
+import { GameSettings, Question, TtsMode, UserAnswerResult, DEFAULT_RANGES_BY_DIFFICULTY } from './types/game';
 import { LanguageId } from './types/language';
 import { getLanguage } from './languages';
 import { Header } from './components/Header';
@@ -7,6 +7,7 @@ import { SetupScreen } from './components/SetupScreen';
 import { GameScreen } from './components/GameScreen';
 import { ResultsScreen } from './components/ResultsScreen';
 import { audioPlayer } from './utils/audioPlayer';
+import { loadStoredTtsMode, persistTtsMode, realtimeTts } from './utils/realtimeTts';
 
 type ScreenState = 'setup' | 'playing' | 'results';
 
@@ -17,6 +18,7 @@ export const App: React.FC = () => {
     numberType: 'classic',
     difficulty: 'easy',
     voice: getLanguage('zh').defaultVoice,
+    ttsMode: loadStoredTtsMode(),
     range: DEFAULT_RANGES_BY_DIFFICULTY.easy,
     dateOptions: {
       includeYears: false,
@@ -76,10 +78,32 @@ export const App: React.FC = () => {
 
     // Switching language ends the current practice session and returns to the main menu.
     audioPlayer.stop();
+    realtimeTts.cancelPrefetch();
     setQuestions([]);
     setCurrentQuestionIndex(0);
     setResults([]);
     setScreen('setup');
+  };
+
+  const handleUpdateSettings = (nextSettings: GameSettings) => {
+    if (nextSettings.ttsMode !== settings.ttsMode) {
+      persistTtsMode(nextSettings.ttsMode);
+    }
+    setSettings(nextSettings);
+  };
+
+  const handleTtsModeChange = (nextMode: TtsMode) => {
+    persistTtsMode(nextMode);
+    setSettings((prev) => ({ ...prev, ttsMode: nextMode }));
+    if (screen === 'playing' && questions.length > 0) {
+      realtimeTts.prefetchQuestions(
+        questions.slice(currentQuestionIndex),
+        nextMode,
+        settings.language,
+        settings.voice,
+        settings.numberType
+      );
+    }
   };
 
   const handleStartGame = () => {
@@ -92,6 +116,14 @@ export const App: React.FC = () => {
     setCurrentQuestionIndex(0);
     setResults([]);
     setScreen('playing');
+
+    realtimeTts.prefetchQuestions(
+      newQuestions,
+      settings.ttsMode,
+      settings.language,
+      settings.voice,
+      settings.numberType
+    );
   };
 
   const handleAnswerSubmitted = (result: UserAnswerResult) => {
@@ -107,6 +139,8 @@ export const App: React.FC = () => {
   };
 
   const handleQuit = () => {
+    audioPlayer.stop();
+    realtimeTts.cancelPrefetch();
     setScreen('setup');
   };
 
@@ -132,7 +166,7 @@ export const App: React.FC = () => {
         {screen === 'setup' && (
           <SetupScreen
             settings={settings}
-            onUpdateSettings={setSettings}
+            onUpdateSettings={handleUpdateSettings}
             onStartGame={handleStartGame}
           />
         )}
@@ -146,6 +180,7 @@ export const App: React.FC = () => {
             onAnswerSubmitted={handleAnswerSubmitted}
             onNextQuestion={handleNextQuestion}
             onQuit={handleQuit}
+            onTtsModeChange={handleTtsModeChange}
           />
         )}
 

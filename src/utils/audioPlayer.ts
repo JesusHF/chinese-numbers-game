@@ -333,6 +333,42 @@ export class AudioPlayer {
     }, totalDurationMs) as unknown as number;
   }
 
+  public async decodeBuffer(arrayBuffer: ArrayBuffer): Promise<AudioBuffer> {
+    await this.init();
+    if (!this.ctx) {
+      throw new Error('AudioContext is not available');
+    }
+    // Slice defensively because decodeAudioData detaches the passed ArrayBuffer.
+    return this.ctx.decodeAudioData(arrayBuffer.slice(0));
+  }
+
+  public async playBuffer(
+    buffer: AudioBuffer,
+    speed: number = 1.0,
+    onEnded?: () => void
+  ): Promise<void> {
+    await this.init();
+    this.stop();
+
+    if (!this.ctx) return;
+
+    this.isPlaying = true;
+    const source = this.ctx.createBufferSource();
+    source.buffer = buffer;
+    source.playbackRate.value = speed;
+    source.connect(this.ctx.destination);
+
+    const startTime = this.ctx.currentTime + 0.02;
+    source.start(startTime);
+    this.activeSources.push(source);
+
+    const totalDurationMs = Math.max(0, (buffer.duration / speed) * 1000 + 25);
+    this.playTimeoutId = globalThis.setTimeout(() => {
+      this.isPlaying = false;
+      if (onEnded) onEnded();
+    }, totalDurationMs) as unknown as number;
+  }
+
   public getIsPlaying(): boolean {
     return this.isPlaying;
   }

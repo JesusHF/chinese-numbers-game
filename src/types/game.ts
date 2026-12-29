@@ -4,6 +4,8 @@ export type NumberTypeId = 'classic' | 'phone' | 'date' | 'time';
 
 export type DifficultyId = 'easy' | 'medium' | 'hard';
 
+export type TtsMode = 'precompiled' | 'edge-tts' | 'chatterbox';
+
 export interface DifficultyConfig {
   id: DifficultyId;
   name: string;
@@ -73,6 +75,7 @@ export interface GameSettings {
   numberType: NumberTypeId;
   difficulty: DifficultyId;
   voice: string;
+  ttsMode: TtsMode;
   range: NumberRange;
   dateOptions: {
     includeYears: boolean;

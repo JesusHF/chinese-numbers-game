@@ -1,8 +1,9 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   GameSettings,
   NumberTypeId,
   DifficultyId,
+  TtsMode,
   DIFFICULTIES,
   RANGE_MIN_OPTIONS,
   RANGE_MAX_OPTIONS,
@@ -11,7 +12,14 @@ import {
 import { VoiceConfig } from '../types/language';
 import { getLanguage } from '../languages';
 import { audioPlayer } from '../utils/audioPlayer';
-import { Hash, Phone, Calendar, Clock, Play, Eye, EyeOff, Volume2 } from 'lucide-react';
+import {
+  formatTtsTimingDebug,
+  realtimeTts,
+  RealtimeTtsHealth,
+  RealtimeTtsTiming,
+  TTS_MODE_META,
+} from '../utils/realtimeTts';
+import { Hash, Phone, Calendar, Clock, Play, Eye, EyeOff, Volume2, Cpu, RefreshCw } from 'lucide-react';
 
 interface SetupScreenProps {
   settings: GameSettings;
@@ -26,6 +34,93 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
 }) => {
   const lang = getLanguage(settings.language);
   const voices = lang.voices;
+  const [ttsHealth, setTtsHealth] = useState<RealtimeTtsHealth | null>(null);
+  const [isCheckingHealth, setIsCheckingHealth] = useState(false);
+  const [previewTiming, setPreviewTiming] = useState<RealtimeTtsTiming | null>(null);
+
+  const refreshHealth = async () => {
+    setIsCheckingHealth(true);
+    const health = await realtimeTts.checkHealth();
+    setTtsHealth(health);
+    setIsCheckingHealth(false);
+  };
+
+  useEffect(() => {
+    void refreshHealth();
+  }, []);
+
+  const handleTtsModeSelect = (mode: TtsMode) => {
+    onUpdateSettings({ ...settings, ttsMode: mode });
+    setPreviewTiming(null);
+  };
+
+  const handlePreviewTts = async () => {
+    const sampleText = '四千三百二十一';
+    if (settings.ttsMode === 'precompiled') {
+      const start = performance.now();
+      await audioPlayer.playTokens(
+        settings.language === 'ja'
+          ? ['4', '1000', '300', '2', '10', '1']
+          : ['4', '1000', '3', '100', '2', '10', '1'],
+        1.0,
+        settings.language,
+        settings.voice
+      );
+      setPreviewTiming({
+        engine: 'precompiled',
+        genMs: 0,
+        totalMs: 0,
+        waitMs: performance.now() - start,
+        cached: true,
+        status: 'ready',
+        text: sampleText,
+      });
+      return;
+    }
+
+    setPreviewTiming({
+      engine: settings.ttsMode,
+      genMs: 0,
+      totalMs: 0,
+      waitMs: 0,
+      cached: false,
+      status: 'loading',
+      text: sampleText,
+    });
+
+    try {
+      const { entry, cached, waitMs } = await realtimeTts.synthesize(
+        sampleText,
+        settings.ttsMode,
+        settings.language,
+        settings.voice
+      );
+      setPreviewTiming({
+        engine: settings.ttsMode,
+        genMs: entry.genMs,
+        totalMs: entry.totalMs,
+        waitMs,
+        modelLoadMs: entry.modelLoadMs,
+        device: entry.device,
+        voice: entry.voice,
+        cached,
+        status: 'ready',
+        text: sampleText,
+      });
+      await audioPlayer.playBuffer(entry.buffer, 1.0);
+    } catch (err) {
+      setPreviewTiming({
+        engine: settings.ttsMode,
+        genMs: 0,
+        totalMs: 0,
+        waitMs: 0,
+        cached: false,
+        status: 'error',
+        text: sampleText,
+        error: err instanceof Error ? err.message : String(err),
+      });
+    }
+  };
 
   const handleTypeSelect = (type: NumberTypeId) => {
     onUpdateSettings({ ...settings, numberType: type });
@@ -88,6 +183,84 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
 
   return (
     <div className="max-w-3xl mx-auto py-8 px-4 space-y-8">
+      {/* Real-time TTS Engine Selector */}
+      <div className="bg-stone-800/60 border border-stone-700/60 rounded-2xl p-4 sm:p-5 shadow-xl space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center space-x-2">
+            <Cpu className="w-4 h-4 text-amber-400" />
+            <h2 className="text-sm font-semibold text-stone-200">TTS Engine (Real-time Test)</h2>
+          </div>
+
+          <div className="flex items-center space-x-2 text-[11px]">
+            {ttsHealth?.status === 'ok' ? (
+              <span className="text-emerald-400 font-mono">
+                server ok • edge:{ttsHealth.edgeTtsAvailable ? '✓' : '✗'} • cb:{ttsHealth.chatterboxAvailable ? `${ttsHealth.device ?? 'ok'}${ttsHealth.chatterboxLoaded ? ' loaded' : ''}` : '✗'}
+              </span>
+            ) : (
+              <span className="text-amber-400/90 font-mono">
+                {ttsHealth ? 'server offline' : 'checking server...'}
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={() => void refreshHealth()}
+              disabled={isCheckingHealth}
+              className="p-1 rounded bg-stone-900 border border-stone-700 text-stone-400 hover:text-stone-200 disabled:opacity-50"
+              title="Recheck local TTS server status"
+            >
+              <RefreshCw className={`w-3 h-3 ${isCheckingHealth ? 'animate-spin' : ''}`} />
+            </button>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          {(['edge-tts', 'chatterbox', 'precompiled'] as TtsMode[]).map((mode) => {
+            const meta = TTS_MODE_META[mode];
+            const isSelected = settings.ttsMode === mode;
+            return (
+              <button
+                key={mode}
+                type="button"
+                onClick={() => handleTtsModeSelect(mode)}
+                className={`p-3 rounded-xl border text-left transition-all ${
+                  isSelected
+                    ? 'bg-red-950/40 border-red-500 shadow-md shadow-red-950/20'
+                    : 'bg-stone-900/60 border-stone-700/50 hover:border-stone-600'
+                }`}
+              >
+                <div className="text-xs font-bold text-stone-100">{meta.label}</div>
+                <div className="text-[11px] text-stone-400 mt-0.5">{meta.hint}</div>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+          <button
+            type="button"
+            onClick={() => void handlePreviewTts()}
+            className="px-3 py-1.5 rounded-lg bg-stone-900 hover:bg-stone-700/80 border border-stone-700 text-xs font-medium text-stone-200 inline-flex items-center space-x-1.5 transition-colors"
+          >
+            <Volume2 className="w-3.5 h-3.5 text-amber-400" />
+            <span>Test sample (4,321)</span>
+          </button>
+
+          {previewTiming && (
+            <span
+              className={`text-[11px] font-mono ${
+                previewTiming.status === 'error'
+                  ? 'text-red-400'
+                  : previewTiming.status === 'loading'
+                  ? 'text-amber-300'
+                  : 'text-emerald-300'
+              }`}
+            >
+              {formatTtsTimingDebug(previewTiming)}
+            </span>
+          )}
+        </div>
+      </div>
+
       {/* 1. Difficulty Section (Speed & Visual Aid) + Compact Voice Switch Toggle */}
       <div className="bg-stone-800/60 border border-stone-700/60 rounded-2xl p-4 sm:p-6 shadow-xl space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">

@@ -1,6 +1,13 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { GameSettings, Question, UserAnswerResult, DIFFICULTIES, NumberTypeId } from '../types/game';
+import { GameSettings, Question, TtsMode, UserAnswerResult, DIFFICULTIES, NumberTypeId } from '../types/game';
 import { audioPlayer } from '../utils/audioPlayer';
+import {
+  formatTtsTimingDebug,
+  normalizeTextForTts,
+  realtimeTts,
+  RealtimeTtsTiming,
+  TTS_MODE_META,
+} from '../utils/realtimeTts';
 import { getLanguage } from '../languages';
 import { FeedbackCard } from './FeedbackCard';
 import { Volume2, Send, AlertCircle } from 'lucide-react';
@@ -46,6 +53,7 @@ interface GameScreenProps {
   onAnswerSubmitted: (result: UserAnswerResult) => void;
   onNextQuestion: () => void;
   onQuit: () => void;
+  onTtsModeChange: (mode: TtsMode) => void;
 }
 
 export const GameScreen: React.FC<GameScreenProps> = ({
@@ -56,31 +64,106 @@ export const GameScreen: React.FC<GameScreenProps> = ({
   onAnswerSubmitted,
   onNextQuestion,
   onQuit,
+  onTtsModeChange,
 }) => {
   const [userInput, setUserInput] = useState('');
   const [isPlayingAudio, setIsPlayingAudio] = useState(false);
   const [currentResult, setCurrentResult] = useState<UserAnswerResult | null>(null);
   const [replaysCount, setReplaysCount] = useState(0);
+  const [ttsTiming, setTtsTiming] = useState<RealtimeTtsTiming | null>(null);
   const startTimeRef = useRef<number>(Date.now());
   const inputRef = useRef<HTMLInputElement>(null);
+  const playSeqRef = useRef<number>(0);
 
   const diffConfig = DIFFICULTIES[settings.difficulty];
   const lang = getLanguage(settings.language);
 
-  // Play audio for current question using active voice and speed
+  // Play audio for current question using selected TTS mode (precompiled / edge-tts / chatterbox)
   const playAudio = (speedMultiplier: number = 1.0) => {
+    const seq = ++playSeqRef.current;
+    const speed = diffConfig.speed * speedMultiplier;
+    audioPlayer.stop();
+
+    if (settings.ttsMode === 'precompiled') {
+      const waitStart = performance.now();
+      setIsPlayingAudio(true);
+      void audioPlayer.playTokens(
+        question.audioTokens,
+        speed,
+        settings.language,
+        settings.voice,
+        () => {
+          if (playSeqRef.current === seq) setIsPlayingAudio(false);
+        },
+        undefined,
+        audioPlayer.getWordGapForNumberType(settings.numberType)
+      );
+      setTtsTiming({
+        engine: 'precompiled',
+        genMs: 0,
+        totalMs: 0,
+        waitMs: performance.now() - waitStart,
+        cached: true,
+        status: 'ready',
+        text: question.hanzi,
+      });
+      return;
+    }
+
+    const text = normalizeTextForTts(question.hanzi, settings.language, settings.numberType);
+    const engine = settings.ttsMode;
     setIsPlayingAudio(true);
-    audioPlayer.playTokens(
-      question.audioTokens,
-      diffConfig.speed * speedMultiplier,
-      settings.language,
-      settings.voice,
-      () => {
+    setTtsTiming({
+      engine,
+      genMs: 0,
+      totalMs: 0,
+      waitMs: 0,
+      cached: false,
+      status: 'loading',
+      text,
+    });
+
+    void (async () => {
+      try {
+        const { entry, cached, waitMs } = await realtimeTts.synthesize(
+          text,
+          engine,
+          settings.language,
+          settings.voice
+        );
+        if (playSeqRef.current !== seq) return;
+
+        setTtsTiming({
+          engine,
+          genMs: entry.genMs,
+          totalMs: entry.totalMs,
+          waitMs,
+          modelLoadMs: entry.modelLoadMs,
+          device: entry.device,
+          voice: entry.voice,
+          cached,
+          status: 'ready',
+          text,
+        });
+
+        await audioPlayer.playBuffer(entry.buffer, speed, () => {
+          if (playSeqRef.current === seq) setIsPlayingAudio(false);
+        });
+      } catch (err) {
+        if (playSeqRef.current !== seq) return;
         setIsPlayingAudio(false);
-      },
-      undefined,
-      audioPlayer.getWordGapForNumberType(settings.numberType)
-    );
+        setTtsTiming({
+          engine,
+          genMs: 0,
+          totalMs: 0,
+          waitMs: 0,
+          cached: false,
+          status: 'error',
+          text,
+          error: err instanceof Error ? err.message : String(err),
+        });
+      }
+    })();
   };
 
   useEffect(() => {
@@ -96,9 +179,19 @@ export const GameScreen: React.FC<GameScreenProps> = ({
     playAudio(1.0);
 
     return () => {
+      playSeqRef.current += 1;
       audioPlayer.stop();
     };
   }, [question.id, settings.language, settings.voice]);
+
+  // Re-play immediately when switching TTS mode mid-question for easy A/B comparison.
+  const prevTtsModeRef = useRef<TtsMode>(settings.ttsMode);
+  useEffect(() => {
+    if (prevTtsModeRef.current !== settings.ttsMode) {
+      prevTtsModeRef.current = settings.ttsMode;
+      playAudio(1.0);
+    }
+  }, [settings.ttsMode]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -115,7 +208,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [currentResult, question.audioTokens, diffConfig.speed, settings.voice]);
+  }, [currentResult, question.id, diffConfig.speed, settings.voice, settings.ttsMode]);
 
   const handleSubmit = (e?: React.FormEvent) => {
     if (e) e.preventDefault();
@@ -199,6 +292,42 @@ export const GameScreen: React.FC<GameScreenProps> = ({
               [Space]
             </button>
           </div>
+
+          {/* Quick TTS Engine Switcher for live A/B comparison */}
+          <div className="flex flex-wrap items-center justify-center gap-1 bg-stone-900/80 border border-stone-700/60 p-1 rounded-xl">
+            {(['edge-tts', 'chatterbox', 'precompiled'] as TtsMode[]).map((mode) => {
+              const isSelected = settings.ttsMode === mode;
+              return (
+                <button
+                  key={mode}
+                  type="button"
+                  onClick={() => onTtsModeChange(mode)}
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-medium transition-all ${
+                    isSelected
+                      ? 'bg-red-600 text-white shadow-sm'
+                      : 'text-stone-400 hover:text-stone-200 hover:bg-stone-800'
+                  }`}
+                >
+                  {TTS_MODE_META[mode].shortLabel}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Debug timing readout */}
+          {ttsTiming && (
+            <div
+              className={`px-2.5 py-1 rounded-lg border text-[11px] font-mono max-w-full break-words ${
+                ttsTiming.status === 'error'
+                  ? 'bg-red-950/40 border-red-800/60 text-red-300'
+                  : ttsTiming.status === 'loading'
+                  ? 'bg-amber-950/30 border-amber-800/50 text-amber-300'
+                  : 'bg-stone-900/70 border-stone-700/50 text-stone-300'
+              }`}
+            >
+              {formatTtsTimingDebug(ttsTiming)}
+            </div>
+          )}
 
           {diffConfig.visualClues ? (
             <div className="pt-2 text-center space-y-1">

@@ -1,6 +1,7 @@
 import React from 'react';
 import { UserAnswerResult, DIFFICULTIES, GameSettings } from '../types/game';
 import { audioPlayer } from '../utils/audioPlayer';
+import { normalizeTextForTts, realtimeTts } from '../utils/realtimeTts';
 import { getLanguage } from '../languages';
 import { Trophy, RotateCcw, Volume2, CheckCircle2, XCircle, Sliders } from 'lucide-react';
 
@@ -29,15 +30,27 @@ export const ResultsScreen: React.FC<ResultsScreenProps> = ({
     : settings.voice;
 
   const handleReplayResult = (res: UserAnswerResult) => {
-    audioPlayer.playTokens(
-      res.question.audioTokens,
-      diffConfig.speed,
-      settings.language,
-      settings.voice,
-      undefined,
-      undefined,
-      audioPlayer.getWordGapForNumberType(settings.numberType)
-    );
+    if (settings.ttsMode === 'precompiled') {
+      void audioPlayer.playTokens(
+        res.question.audioTokens,
+        diffConfig.speed,
+        settings.language,
+        settings.voice,
+        undefined,
+        undefined,
+        audioPlayer.getWordGapForNumberType(settings.numberType)
+      );
+      return;
+    }
+
+    const text = normalizeTextForTts(res.question.hanzi, settings.language, settings.numberType);
+    const engine = settings.ttsMode;
+    void realtimeTts
+      .synthesize(text, engine, settings.language, settings.voice)
+      .then(({ entry }) => audioPlayer.playBuffer(entry.buffer, diffConfig.speed))
+      .catch((err) => {
+        console.warn('Realtime TTS replay failed:', err);
+      });
   };
 
   return (

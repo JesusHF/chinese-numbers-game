@@ -51,6 +51,9 @@ Open `http://localhost:5173` in your browser.
 - `python3 scripts/generate_audio.py`: Regenerates audio and silence-trims it into `public/audio/<lang>/<voice>/`.
   - Chinese (`--lang zh`) uses local **Qwen3-TTS** via `mlx-audio` (Apple Silicon, Python 3.10+, e.g. `.venv-tts/bin/python scripts/generate_audio.py --lang zh`).
   - Japanese (`--lang ja`) uses `edge-tts` (requires `pip install edge-tts` and internet). Use `--voice <id>` to limit generation to a single voice.
+- `python3 scripts/realtime_tts_server.py`: Starts a local server on `http://127.0.0.1:8787` (proxied by Vite at `/api/tts`) for manual real-time TTS testing (`edge-tts`, `chatterbox`, or baseline `precompiled`).
+  - Low-power computers (`edge-tts`): `python3 scripts/realtime_tts_server.py` (requires `pip install edge-tts`).
+  - High-power computers (`chatterbox` CUDA/MPS): `.venv-chatterbox/bin/python scripts/realtime_tts_server.py --device auto --t3-model v3` (add `--preload-chatterbox` to load the model on startup instead of on the first request).
 
 ## License
 

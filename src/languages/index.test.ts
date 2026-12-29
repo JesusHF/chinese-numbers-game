@@ -7,6 +7,7 @@ const baseSettings: GameSettings = {
   numberType: 'classic',
   difficulty: 'easy',
   voice: 'serena',
+  ttsMode: 'precompiled',
   range: { min: 0, max: 99 },
   dateOptions: { includeYears: false },
   phoneOptions: { includeNo: true },
