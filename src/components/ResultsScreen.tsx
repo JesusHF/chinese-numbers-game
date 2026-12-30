@@ -46,8 +46,10 @@ export const ResultsScreen: React.FC<ResultsScreenProps> = ({
     const text = normalizeTextForTts(res.question.hanzi, settings.language, settings.numberType);
     const engine = settings.ttsMode;
     void realtimeTts
-      .synthesize(text, engine, settings.language, settings.voice)
-      .then(({ entry }) => audioPlayer.playBuffer(entry.buffer, diffConfig.speed))
+      .synthesize(text, engine, settings.language, settings.voice, diffConfig.speed)
+      .then(({ entry }) =>
+        audioPlayer.playBuffer(entry.buffer, entry.rateApplied ? 1.0 : diffConfig.speed)
+      )
       .catch((err) => {
         console.warn('Realtime TTS replay failed:', err);
       });

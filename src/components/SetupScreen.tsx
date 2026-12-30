@@ -93,7 +93,8 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
         sampleText,
         settings.ttsMode,
         settings.language,
-        settings.voice
+        settings.voice,
+        1.0
       );
       setPreviewTiming({
         engine: settings.ttsMode,

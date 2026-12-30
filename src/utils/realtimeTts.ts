@@ -57,6 +57,7 @@ interface CacheEntry {
   modelLoadMs?: number;
   device?: string;
   voice?: string;
+  rateApplied?: boolean;
 }
 
 export function loadStoredTtsMode(): TtsMode {
@@ -104,10 +105,11 @@ function buildCacheKey(
   engine: Exclude<TtsMode, 'precompiled'>,
   language: LanguageId,
   voiceId: string,
-  text: string
+  text: string,
+  speed: number
 ): string {
   const effectiveVoice = engine === 'chatterbox' ? 'chatterbox' : voiceId;
-  return `${engine}:${language}:${effectiveVoice}:${text}`;
+  return `${engine}:${language}:${effectiveVoice}:${speed.toFixed(2)}:${text}`;
 }
 
 export class RealtimeTtsClient {
@@ -151,9 +153,10 @@ export class RealtimeTtsClient {
     text: string,
     engine: Exclude<TtsMode, 'precompiled'>,
     language: LanguageId,
-    voiceId: string
+    voiceId: string,
+    speed: number = 1.0
   ): Promise<{ entry: CacheEntry; cached: boolean; waitMs: number }> {
-    const key = buildCacheKey(engine, language, voiceId, text);
+    const key = buildCacheKey(engine, language, voiceId, text, speed);
     const waitStart = performance.now();
 
     const existing = this.resolvedCache.get(key);
@@ -177,6 +180,7 @@ export class RealtimeTtsClient {
             engine,
             language,
             voice: voiceId,
+            speed,
           }),
         });
 
@@ -195,6 +199,7 @@ export class RealtimeTtsClient {
         const modelLoadRaw = res.headers.get('X-TTS-Model-Load-Ms');
         const device = res.headers.get('X-TTS-Device') || undefined;
         const voice = res.headers.get('X-TTS-Voice') || undefined;
+        const rateApplied = res.headers.get('X-TTS-Rate-Applied') === 'true';
 
         const arrayBuffer = await res.arrayBuffer();
         const buffer = await audioPlayer.decodeBuffer(arrayBuffer);
@@ -210,6 +215,7 @@ export class RealtimeTtsClient {
               : undefined,
           device,
           voice,
+          rateApplied,
         };
         this.resolvedCache.set(key, entry);
         return entry;
@@ -244,7 +250,8 @@ export class RealtimeTtsClient {
     engine: TtsMode,
     language: LanguageId,
     voiceId: string,
-    numberType: NumberTypeId
+    numberType: NumberTypeId,
+    speed: number = 1.0
   ): void {
     const runId = ++this.prefetchRunId;
     if (engine === 'precompiled' || questions.length === 0) return;
@@ -254,7 +261,7 @@ export class RealtimeTtsClient {
         if (this.prefetchRunId !== runId) return;
         const text = normalizeTextForTts(question.hanzi, language, numberType);
         try {
-          await this.synthesize(text, engine, language, voiceId);
+          await this.synthesize(text, engine, language, voiceId, speed);
         } catch {
           // Stop spamming the backend if the server is offline or missing deps
           return;

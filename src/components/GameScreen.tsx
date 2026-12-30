@@ -129,7 +129,8 @@ export const GameScreen: React.FC<GameScreenProps> = ({
           text,
           engine,
           settings.language,
-          settings.voice
+          settings.voice,
+          speed
         );
         if (playSeqRef.current !== seq) return;
 
@@ -146,7 +147,8 @@ export const GameScreen: React.FC<GameScreenProps> = ({
           text,
         });
 
-        await audioPlayer.playBuffer(entry.buffer, speed, () => {
+        const playbackSpeed = entry.rateApplied ? 1.0 : speed;
+        await audioPlayer.playBuffer(entry.buffer, playbackSpeed, () => {
           if (playSeqRef.current === seq) setIsPlayingAudio(false);
         });
       } catch (err) {

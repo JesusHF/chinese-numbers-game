@@ -91,12 +91,85 @@ function loadStoredMs(key: string, clamp: (v: number) => number, fallback: numbe
   }
 }
 
+function clampSpeed(value: number, fallback: number = 1.0): number {
+  if (!Number.isFinite(value)) return fallback;
+  return Math.min(2.0, Math.max(0.5, value));
+}
+
+function canUseHtmlAudioPitchPreservation(): boolean {
+  return (
+    typeof Audio !== 'undefined' &&
+    typeof URL !== 'undefined' &&
+    typeof URL.createObjectURL === 'function' &&
+    typeof Blob !== 'undefined'
+  );
+}
+
+/** Encodes a mono float32 PCM array into a 16-bit PCM WAV Blob. */
+export function encodeMonoPcmWav(samples: Float32Array, sampleRate: number): Blob {
+  const numSamples = samples.length;
+  const dataSize = numSamples * 2;
+  const buffer = new ArrayBuffer(44 + dataSize);
+  const view = new DataView(buffer);
+
+  const writeStr = (offset: number, str: string) => {
+    for (let i = 0; i < str.length; i++) {
+      view.setUint8(offset + i, str.charCodeAt(i));
+    }
+  };
+
+  writeStr(0, 'RIFF');
+  view.setUint32(4, 36 + dataSize, true);
+  writeStr(8, 'WAVE');
+  writeStr(12, 'fmt ');
+  view.setUint32(16, 16, true); // PCM chunk size
+  view.setUint16(20, 1, true); // PCM format
+  view.setUint16(22, 1, true); // mono
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, sampleRate * 2, true); // byte rate
+  view.setUint16(32, 2, true); // block align
+  view.setUint16(34, 16, true); // bits per sample
+  writeStr(36, 'data');
+  view.setUint32(40, dataSize, true);
+
+  let offset = 44;
+  for (let i = 0; i < numSamples; i++) {
+    const clamped = Math.max(-1, Math.min(1, samples[i]));
+    view.setInt16(offset, clamped < 0 ? clamped * 0x8000 : clamped * 0x7fff, true);
+    offset += 2;
+  }
+
+  return new Blob([buffer], { type: 'audio/wav' });
+}
+
+function mixBufferToMono(buffer: AudioBuffer): Float32Array {
+  const length = buffer.length;
+  const channels = buffer.numberOfChannels || 1;
+  if (channels === 1) {
+    return buffer.getChannelData(0);
+  }
+  const mixed = new Float32Array(length);
+  for (let c = 0; c < channels; c++) {
+    const data = buffer.getChannelData(c);
+    for (let i = 0; i < length; i++) {
+      mixed[i] += data[i];
+    }
+  }
+  const scale = 1 / channels;
+  for (let i = 0; i < length; i++) {
+    mixed[i] *= scale;
+  }
+  return mixed;
+}
+
 export class AudioPlayer {
   private ctx: AudioContext | null = null;
   // Caches: `${languageId}/${voiceId}` -> (tokenKey -> AudioBuffer)
   private voiceCaches: Map<string, Map<string, AudioBuffer>> = new Map();
   private preloadedVoices: Set<string> = new Set();
   private activeSources: AudioBufferSourceNode[] = [];
+  private activeElement: HTMLAudioElement | null = null;
+  private activeObjectUrl: string | null = null;
   private isPlaying: boolean = false;
   private playTimeoutId: number | null = null;
   private tokenGapMsByLanguage: Record<LanguageId, number> = {
@@ -263,7 +336,66 @@ export class AudioPlayer {
       }
     }
     this.activeSources = [];
+    if (this.activeElement) {
+      try {
+        this.activeElement.onended = null;
+        this.activeElement.onerror = null;
+        this.activeElement.pause();
+        this.activeElement.removeAttribute('src');
+        this.activeElement.load();
+      } catch {
+        // ignore cleanup errors
+      }
+      this.activeElement = null;
+    }
+    if (this.activeObjectUrl && typeof URL !== 'undefined' && typeof URL.revokeObjectURL === 'function') {
+      try {
+        URL.revokeObjectURL(this.activeObjectUrl);
+      } catch {
+        // ignore cleanup errors
+      }
+      this.activeObjectUrl = null;
+    }
     this.isPlaying = false;
+  }
+
+  private playWavWithPreservedPitch(
+    samples: Float32Array,
+    sampleRate: number,
+    speed: number,
+    onEnded?: () => void
+  ): void {
+    const safeSpeed = clampSpeed(speed);
+    const blob = encodeMonoPcmWav(samples, sampleRate);
+    const objectUrl = URL.createObjectURL(blob);
+    const audio = new Audio(objectUrl);
+
+    audio.preservesPitch = true;
+    const vendorAudio = audio as HTMLAudioElement & {
+      mozPreservesPitch?: boolean;
+      webkitPreservesPitch?: boolean;
+    };
+    vendorAudio.mozPreservesPitch = true;
+    vendorAudio.webkitPreservesPitch = true;
+    audio.playbackRate = safeSpeed;
+
+    this.activeElement = audio;
+    this.activeObjectUrl = objectUrl;
+    this.isPlaying = true;
+
+    const finish = () => {
+      if (this.activeElement !== audio) return;
+      this.stop();
+      if (onEnded) onEnded();
+    };
+
+    audio.onended = finish;
+    audio.onerror = finish;
+
+    void audio.play().catch((err) => {
+      console.warn('HTMLAudioElement playback failed:', err);
+      finish();
+    });
   }
 
   public async playTokens(
@@ -284,20 +416,81 @@ export class AudioPlayer {
     const cache = this.voiceCaches.get(cacheKey);
     if (!cache) return;
 
-    this.isPlaying = true;
-    let currentTime = this.ctx.currentTime + 0.05;
+    const safeSpeed = clampSpeed(speed);
     const resolvedTokenGapMs = clampTokenGapMs(
       tokenGapMs ?? this.getTokenGapMs(languageId),
       getDefaultTokenGapMs(languageId)
     );
     const resolvedWordGapMs = clampWordGapMs(wordGapMs ?? this.wordGapMs);
-    const tokenGapSec = (resolvedTokenGapMs / 1000.0) / speed;
-    const wordGapSec = (resolvedWordGapMs / 1000.0) / speed;
+
+    // When speed != 1.0, concatenate all tokens + gaps into a single WAV and play
+    // through HTMLAudioElement with preservesPitch=true so tones stay natural.
+    if (Math.abs(safeSpeed - 1.0) > 1e-3 && canUseHtmlAudioPitchPreservation()) {
+      const segments: Array<{ samples: Float32Array } | { silenceSec: number }> = [];
+      let sampleRate: number | null = null;
+      let canConcat = true;
+
+      for (let i = 0; i < tokens.length; i++) {
+        const item = tokens[i];
+        if (typeof item === 'object' && 'pause' in item) {
+          segments.push({ silenceSec: item.pause / 1000.0 });
+          continue;
+        }
+        const buffer = cache.get(item);
+        if (!buffer) {
+          console.warn(`Audio buffer missing for ${cacheKey}/${item}`);
+          continue;
+        }
+        if (typeof buffer.getChannelData !== 'function' || !buffer.sampleRate) {
+          canConcat = false;
+          break;
+        }
+        if (sampleRate === null) sampleRate = buffer.sampleRate;
+        if (buffer.sampleRate !== sampleRate) {
+          canConcat = false;
+          break;
+        }
+        segments.push({ samples: mixBufferToMono(buffer) });
+
+        const nextItem = tokens[i + 1];
+        if (typeof nextItem === 'string') {
+          const isWordBoundary = UNIT_TOKENS.has(item) || !isCounterToken(nextItem);
+          const gapMs = isWordBoundary ? resolvedWordGapMs : resolvedTokenGapMs;
+          if (gapMs > 0) segments.push({ silenceSec: gapMs / 1000.0 });
+        }
+      }
+
+      if (canConcat && sampleRate !== null && segments.length > 0) {
+        let totalSamples = 0;
+        for (const seg of segments) {
+          totalSamples += 'samples' in seg
+            ? seg.samples.length
+            : Math.round(seg.silenceSec * sampleRate);
+        }
+        const combined = new Float32Array(totalSamples);
+        let cursor = 0;
+        for (const seg of segments) {
+          if ('samples' in seg) {
+            combined.set(seg.samples, cursor);
+            cursor += seg.samples.length;
+          } else {
+            cursor += Math.round(seg.silenceSec * sampleRate);
+          }
+        }
+        this.playWavWithPreservedPitch(combined, sampleRate, safeSpeed, onEnded);
+        return;
+      }
+    }
+
+    this.isPlaying = true;
+    let currentTime = this.ctx.currentTime + 0.05;
+    const tokenGapSec = (resolvedTokenGapMs / 1000.0) / safeSpeed;
+    const wordGapSec = (resolvedWordGapMs / 1000.0) / safeSpeed;
 
     for (let i = 0; i < tokens.length; i++) {
       const item = tokens[i];
       if (typeof item === 'object' && 'pause' in item) {
-        currentTime += (item.pause / 1000.0) / speed;
+        currentTime += (item.pause / 1000.0) / safeSpeed;
         continue;
       }
 
@@ -309,13 +502,13 @@ export class AudioPlayer {
 
       const source = this.ctx.createBufferSource();
       source.buffer = buffer;
-      source.playbackRate.value = speed;
+      source.playbackRate.value = safeSpeed;
       source.connect(this.ctx.destination);
 
       source.start(currentTime);
       this.activeSources.push(source);
 
-      const duration = buffer.duration / speed;
+      const duration = buffer.duration / safeSpeed;
       currentTime += duration;
 
       // Apply tokenGapSec before counters/units (within a word), and wordGapSec between separate words (including after unit tokens)
@@ -352,17 +545,33 @@ export class AudioPlayer {
 
     if (!this.ctx) return;
 
+    const safeSpeed = clampSpeed(speed);
+    if (
+      Math.abs(safeSpeed - 1.0) > 1e-3 &&
+      canUseHtmlAudioPitchPreservation() &&
+      typeof buffer.getChannelData === 'function' &&
+      buffer.sampleRate
+    ) {
+      this.playWavWithPreservedPitch(
+        mixBufferToMono(buffer),
+        buffer.sampleRate,
+        safeSpeed,
+        onEnded
+      );
+      return;
+    }
+
     this.isPlaying = true;
     const source = this.ctx.createBufferSource();
     source.buffer = buffer;
-    source.playbackRate.value = speed;
+    source.playbackRate.value = safeSpeed;
     source.connect(this.ctx.destination);
 
     const startTime = this.ctx.currentTime + 0.02;
     source.start(startTime);
     this.activeSources.push(source);
 
-    const totalDurationMs = Math.max(0, (buffer.duration / speed) * 1000 + 25);
+    const totalDurationMs = Math.max(0, (buffer.duration / safeSpeed) * 1000 + 25);
     this.playTimeoutId = globalThis.setTimeout(() => {
       this.isPlaying = false;
       if (onEnded) onEnded();

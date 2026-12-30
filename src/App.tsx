@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { GameSettings, Question, TtsMode, UserAnswerResult, DEFAULT_RANGES_BY_DIFFICULTY } from './types/game';
+import { DIFFICULTIES, GameSettings, Question, TtsMode, UserAnswerResult, DEFAULT_RANGES_BY_DIFFICULTY } from './types/game';
 import { LanguageId } from './types/language';
 import { getLanguage } from './languages';
 import { Header } from './components/Header';
@@ -101,7 +101,8 @@ export const App: React.FC = () => {
         nextMode,
         settings.language,
         settings.voice,
-        settings.numberType
+        settings.numberType,
+        DIFFICULTIES[settings.difficulty].speed
       );
     }
   };
@@ -122,7 +123,8 @@ export const App: React.FC = () => {
       settings.ttsMode,
       settings.language,
       settings.voice,
-      settings.numberType
+      settings.numberType,
+      DIFFICULTIES[settings.difficulty].speed
     );
   };
 

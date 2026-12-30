@@ -23,6 +23,8 @@ import importlib.util
 import io
 import json
 import os
+import shutil
+import subprocess
 import threading
 import time
 import wave
@@ -76,13 +78,66 @@ def pcm16_wav_bytes(audio_samples, sample_rate: int) -> bytes:
     return buf.getvalue()
 
 
-async def synthesize_edge_tts(text: str, language: str, voice_id: str | None) -> bytes:
+def clamp_speed(value) -> float:
+    try:
+        speed = float(value)
+    except (TypeError, ValueError):
+        return 1.0
+    if not (speed == speed):  # NaN check
+        return 1.0
+    return min(2.0, max(0.5, speed))
+
+
+def speed_to_edge_rate(speed: float) -> str:
+    pct = round((clamp_speed(speed) - 1.0) * 100)
+    return f"{pct:+d}%"
+
+
+def apply_ffmpeg_atempo(wav_bytes: bytes, speed: float) -> tuple[bytes, bool]:
+    """Time-stretches WAV audio without changing pitch using ffmpeg's atempo filter."""
+    speed = clamp_speed(speed)
+    if abs(speed - 1.0) <= 1e-3:
+        return wav_bytes, True
+
+    ffmpeg_bin = shutil.which("ffmpeg")
+    if not ffmpeg_bin:
+        return wav_bytes, False
+
+    try:
+        proc = subprocess.run(
+            [
+                ffmpeg_bin,
+                "-hide_banner",
+                "-loglevel",
+                "error",
+                "-i",
+                "pipe:0",
+                "-filter:a",
+                f"atempo={speed:.4f}",
+                "-f",
+                "wav",
+                "pipe:1",
+            ],
+            input=wav_bytes,
+            capture_output=True,
+            check=True,
+        )
+        return proc.stdout, True
+    except subprocess.SubprocessError as exc:
+        print(f"[realtime-tts] ffmpeg atempo failed, falling back to raw WAV: {exc}")
+        return wav_bytes, False
+
+
+async def synthesize_edge_tts(
+    text: str, language: str, voice_id: str | None, speed: float = 1.0
+) -> bytes:
     import edge_tts
 
     lang_voices = DEFAULT_EDGE_VOICES.get(language, DEFAULT_EDGE_VOICES["zh"])
     tts_voice = lang_voices.get(voice_id or "", lang_voices["default"])
+    rate_str = speed_to_edge_rate(speed)
 
-    communicate = edge_tts.Communicate(text, tts_voice)
+    communicate = edge_tts.Communicate(text, tts_voice, rate=rate_str)
     chunks: list[bytes] = []
     async for chunk in communicate.stream():
         if chunk.get("type") == "audio":
@@ -158,7 +213,7 @@ def make_handler(chatterbox: ChatterboxManager):
             self.send_header("Access-Control-Allow-Headers", "Content-Type")
             self.send_header(
                 "Access-Control-Expose-Headers",
-                "X-TTS-Engine, X-TTS-Gen-Ms, X-TTS-Model-Load-Ms, X-TTS-Device, X-TTS-Voice",
+                "X-TTS-Engine, X-TTS-Gen-Ms, X-TTS-Model-Load-Ms, X-TTS-Device, X-TTS-Voice, X-TTS-Rate-Applied",
             )
 
         def _send_json(self, status: int, payload: dict):
@@ -189,6 +244,7 @@ def make_handler(chatterbox: ChatterboxManager):
                         "chatterboxLoaded": chatterbox.model is not None,
                         "device": chatterbox.resolved_device or detect_torch_device(chatterbox.preferred_device),
                         "t3Model": chatterbox.t3_model,
+                        "ffmpegAvailable": shutil.which("ffmpeg") is not None,
                     },
                 )
                 return
@@ -212,6 +268,7 @@ def make_handler(chatterbox: ChatterboxManager):
             engine = str(data.get("engine", "edge-tts")).strip()
             language = str(data.get("language", "zh")).strip() or "zh"
             voice_id = data.get("voice")
+            speed = clamp_speed(data.get("speed", 1.0))
 
             if not text:
                 self._send_json(400, {"error": "Missing 'text' field"})
@@ -229,7 +286,7 @@ def make_handler(chatterbox: ChatterboxManager):
                     resolved_voice = lang_voices.get(voice_id or "", lang_voices["default"])
 
                     t0 = time.perf_counter()
-                    audio_bytes = asyncio.run(synthesize_edge_tts(text, language, voice_id))
+                    audio_bytes = asyncio.run(synthesize_edge_tts(text, language, voice_id, speed))
                     gen_ms = (time.perf_counter() - t0) * 1000.0
 
                     self.send_response(200)
@@ -240,6 +297,7 @@ def make_handler(chatterbox: ChatterboxManager):
                     self.send_header("X-TTS-Gen-Ms", f"{gen_ms:.1f}")
                     self.send_header("X-TTS-Device", "cloud")
                     self.send_header("X-TTS-Voice", resolved_voice)
+                    self.send_header("X-TTS-Rate-Applied", "true")
                     self._send_cors_headers()
                     self.end_headers()
                     self.wfile.write(audio_bytes)
@@ -258,6 +316,7 @@ def make_handler(chatterbox: ChatterboxManager):
                         )
                         return
                     audio_bytes, device, gen_ms, load_ms = chatterbox.synthesize(text, language)
+                    audio_bytes, rate_applied = apply_ffmpeg_atempo(audio_bytes, speed)
 
                     self.send_response(200)
                     self.send_header("Content-Type", "audio/wav")
@@ -269,6 +328,7 @@ def make_handler(chatterbox: ChatterboxManager):
                         self.send_header("X-TTS-Model-Load-Ms", f"{load_ms:.1f}")
                     self.send_header("X-TTS-Device", device)
                     self.send_header("X-TTS-Voice", f"chatterbox-{chatterbox.t3_model}")
+                    self.send_header("X-TTS-Rate-Applied", "true" if rate_applied else "false")
                     self._send_cors_headers()
                     self.end_headers()
                     self.wfile.write(audio_bytes)
