@@ -9,6 +9,8 @@ export interface VoiceConfig {
   avatar: string;
   /** Download size hint for voices that are fetched on first use. */
   sizeLabel?: string;
+  /** Output sample rate of the voice model in Hz. */
+  sampleRate?: number;
 }
 
 export interface LanguageUIText {

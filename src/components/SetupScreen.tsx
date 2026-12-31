@@ -15,6 +15,8 @@ import { useModelProgress } from '../hooks/useModelProgress';
 import { ModelLoadingBar } from './ModelLoadingBar';
 import { Hash, Phone, Calendar, Clock, Play, Eye, EyeOff, Volume2 } from 'lucide-react';
 
+const TEST_TEXT = '你好，欢迎使用浏览器语音合成。这段声音完全在你的设备上生成，不会上传任何数据。';
+
 interface SetupScreenProps {
   settings: GameSettings;
   onUpdateSettings: (newSettings: GameSettings) => void;
@@ -35,6 +37,10 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [elapsedMs, setElapsedMs] = useState(0);
+  const [loadDurationMs, setLoadDurationMs] = useState<number | null>(null);
+  const [testText, setTestText] = useState(TEST_TEXT);
+  const [testing, setTesting] = useState(false);
+  const [testError, setTestError] = useState<string | null>(null);
   const { progress, speed, status, onProgress, reset } = useModelProgress();
   const lastReadyVoice = useRef<string | null>(null);
   const previewVoice = useRef<string | null>(null);
@@ -53,6 +59,7 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
     setLoadError(null);
     setLoading(true);
     setElapsedMs(0);
+    setLoadDurationMs(null);
     const timer = window.setInterval(() => setElapsedMs(performance.now() - startedAt), 100);
 
     audioPlayer
@@ -60,6 +67,7 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
       .then(() => {
         if (cancelled) return;
         lastReadyVoice.current = voiceId;
+        setLoadDurationMs(performance.now() - startedAt);
         if (previewVoice.current === voiceId) {
           previewVoice.current = null;
           audioPlayer.playTokens(['8'], 1.0, settings.language, voiceId);
@@ -86,6 +94,29 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [usesPiper, settings.language, settings.voice, voiceEpoch]);
+
+  const activeVoice: VoiceConfig | undefined = voices[settings.voice];
+  const preparing = status.startsWith('preparing');
+  const statusLabel = loadError
+    ? 'Error'
+    : loading
+      ? preparing ? 'Preparing voice…' : progress != null ? `Downloading… ${Math.round(progress)}%` : 'Loading…'
+      : loadDurationMs != null ? 'Done' : 'Idle';
+  const statusColor = loadError ? 'text-red-400' : loading ? 'text-amber-400' : 'text-emerald-400';
+  const loadTimeLabel = loadDurationMs == null
+    ? loading ? `${(elapsedMs / 1000).toFixed(1)} s…` : '—'
+    : loadDurationMs < 1000 ? `${Math.round(loadDurationMs)} ms` : `${(loadDurationMs / 1000).toFixed(2)} s`;
+
+  const handleTest = async () => {
+    setTestError(null);
+    setTesting(true);
+    try {
+      await audioPlayer.speakText(settings.language, settings.voice, testText, () => setTesting(false));
+    } catch (err) {
+      setTestError(err instanceof Error ? err.message : String(err));
+      setTesting(false);
+    }
+  };
 
   const handleTypeSelect = (type: NumberTypeId) => {
     onUpdateSettings({ ...settings, numberType: type });
@@ -152,41 +183,83 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
 
   return (
     <div className="max-w-3xl mx-auto py-8 px-4 space-y-8">
-      {/* 1. Difficulty Section (Speed & Visual Aid) + Compact Voice Switch Toggle */}
+      {/* 1. Voice selection, model status and test */}
+      <div className="bg-stone-800/60 border border-stone-700/60 rounded-2xl p-4 sm:p-6 shadow-xl space-y-4">
+        <h2 className="text-base font-semibold text-stone-200 flex items-center space-x-2">
+          <span className="w-6 h-6 rounded-full bg-red-600/20 text-red-400 flex items-center justify-center text-xs font-bold">1</span>
+          <span>Voice</span>
+        </h2>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-[11px] text-stone-400 font-medium flex items-center space-x-1">
+            <Volume2 className="w-3 h-3 text-amber-400" />
+            <span>Voice:</span>
+          </span>
+          {Object.keys(voices).map((vId) => {
+            const voice: VoiceConfig = voices[vId];
+            const isSelected = settings.voice === vId;
+            return (
+              <button
+                key={vId}
+                type="button"
+                onClick={() => handleVoiceToggle(vId)}
+                className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-all flex items-center space-x-1.5 ${
+                  isSelected
+                    ? 'bg-red-600 text-white shadow-sm font-semibold'
+                    : 'bg-stone-900/90 border border-stone-700/70 text-stone-400 hover:text-stone-200 hover:bg-stone-800'
+                }`}
+                title={`Switch to ${voice.name} (${voice.gender}) natural voice${voice.sizeLabel ? ` · ${voice.sizeLabel} download on first use` : ''}`}
+              >
+                <span>{voice.avatar}</span>
+                <span>{voice.name}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        {usesPiper && (
+          <>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1 text-xs bg-stone-900/70 border border-stone-700/60 rounded-xl p-3">
+              <div className="flex justify-between gap-2"><span className="text-stone-400">Status</span><span className={`font-semibold ${statusColor}`}>{statusLabel}</span></div>
+              <div className="flex justify-between gap-2"><span className="text-stone-400">Load time</span><span className="text-stone-200">{loadTimeLabel}</span></div>
+              <div className="flex justify-between gap-2"><span className="text-stone-400">Model</span><span className="text-stone-200">Piper · {settings.voice}</span></div>
+              <div className="flex justify-between gap-2"><span className="text-stone-400">Size</span><span className="text-stone-200">{activeVoice?.sizeLabel ?? '—'}</span></div>
+              <div className="flex justify-between gap-2"><span className="text-stone-400">Sample rate</span><span className="text-stone-200">{activeVoice?.sampleRate ? `${activeVoice.sampleRate / 1000} kHz` : '—'}</span></div>
+              <div className="flex justify-between gap-2"><span className="text-stone-400">Voices available</span><span className="text-stone-200">{Object.keys(voices).length}</span></div>
+              <div className="flex justify-between gap-2 sm:col-span-2"><span className="text-stone-400">Runtime</span><span className="text-stone-200">WASM · runs on your device · cached in browser storage</span></div>
+            </div>
+
+            <ModelLoadingBar progress={loading ? progress : null} speed={speed} status={status} elapsedMs={elapsedMs} />
+
+            <textarea
+              value={testText}
+              onChange={(e) => setTestText(e.target.value)}
+              rows={3}
+              aria-label="Text to synthesize"
+              lang="zh"
+              className="w-full bg-stone-900/90 border border-stone-700/70 rounded-xl p-3 text-sm text-stone-100 chinese-font focus:outline-none focus:border-red-500 resize-y"
+            />
+            <button
+              type="button"
+              onClick={() => void handleTest()}
+              disabled={loading || testing || !testText.trim()}
+              className="px-3 py-1.5 rounded-lg text-xs font-medium bg-stone-900/90 border border-stone-700/70 text-stone-200 hover:bg-stone-800 disabled:opacity-50 disabled:cursor-not-allowed flex items-center space-x-1.5"
+            >
+              <Volume2 className="w-3.5 h-3.5 text-amber-400" />
+              <span>{testing ? 'Synthesizing…' : 'Test voice'}</span>
+            </button>
+            {testError && <p role="alert" className="text-xs text-red-400">{testError}</p>}
+          </>
+        )}
+      </div>
+
+      {/* 2. Difficulty Section (Speed & Visual Aid) */}
       <div className="bg-stone-800/60 border border-stone-700/60 rounded-2xl p-4 sm:p-6 shadow-xl space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-base font-semibold text-stone-200 flex items-center space-x-2">
-            <span className="w-6 h-6 rounded-full bg-red-600/20 text-red-400 flex items-center justify-center text-xs font-bold">1</span>
+            <span className="w-6 h-6 rounded-full bg-red-600/20 text-red-400 flex items-center justify-center text-xs font-bold">2</span>
             <span>Difficulty (Speed & Visual Aid)</span>
           </h2>
-
-          {/* Compact Voice Switch Toggle */}
-          <div className="flex items-center space-x-2 bg-stone-900/90 border border-stone-700/70 p-1 rounded-xl">
-            <span className="text-[11px] text-stone-400 pl-1.5 pr-0.5 font-medium flex items-center space-x-1">
-              <Volume2 className="w-3 h-3 text-amber-400" />
-              <span>Voice:</span>
-            </span>
-            {Object.keys(voices).map((vId) => {
-              const voice: VoiceConfig = voices[vId];
-              const isSelected = settings.voice === vId;
-              return (
-                <button
-                  key={vId}
-                  type="button"
-                  onClick={() => handleVoiceToggle(vId)}
-                  className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-all flex items-center space-x-1.5 ${
-                    isSelected
-                      ? 'bg-red-600 text-white shadow-sm font-semibold'
-                      : 'text-stone-400 hover:text-stone-200 hover:bg-stone-800'
-                  }`}
-                  title={`Switch to ${voice.name} (${voice.gender}) natural voice${voice.sizeLabel ? ` · ${voice.sizeLabel} download on first use` : ''}`}
-                >
-                  <span>{voice.avatar}</span>
-                  <span>{voice.name}</span>
-                </button>
-              );
-            })}
-          </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
@@ -234,7 +307,7 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
       <div className="bg-stone-800/60 border border-stone-700/60 rounded-2xl p-4 sm:p-6 shadow-xl space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-base font-semibold text-stone-200 flex items-center space-x-2">
-            <span className="w-6 h-6 rounded-full bg-red-600/20 text-red-400 flex items-center justify-center text-xs font-bold">2</span>
+            <span className="w-6 h-6 rounded-full bg-red-600/20 text-red-400 flex items-center justify-center text-xs font-bold">3</span>
             <span>Select Number Type</span>
           </h2>
           <span className="text-xs text-stone-400">{lang.uiText.typeHint}</span>
@@ -432,7 +505,7 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
         <div className="bg-stone-800/60 border border-stone-700/60 rounded-2xl p-4 sm:p-6 shadow-xl space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-base font-semibold text-stone-200 flex items-center space-x-2">
-              <span className="w-6 h-6 rounded-full bg-red-600/20 text-red-400 flex items-center justify-center text-xs font-bold">3</span>
+              <span className="w-6 h-6 rounded-full bg-red-600/20 text-red-400 flex items-center justify-center text-xs font-bold">4</span>
               <span>Number Range</span>
             </h2>
             <span className="text-xs text-amber-400/90 font-mono">
@@ -480,10 +553,6 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
 
       {/* Start Button */}
       <div className="pt-2 space-y-3">
-        <ModelLoadingBar progress={loading ? progress : null} speed={speed} status={status} elapsedMs={elapsedMs} />
-        {loading && progress == null && (
-          <p role="status" className="text-xs text-stone-400 text-center">Loading voice…</p>
-        )}
         {loadError && (
           <p role="alert" className="text-xs text-red-400 text-center">
             Could not load the voice: {loadError}

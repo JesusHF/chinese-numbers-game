@@ -297,6 +297,29 @@ export class AudioPlayer {
     this.preloadedVoices.add(cacheKey);
   }
 
+  /** Synthesizes `text` live with a Piper voice and plays it (Piper languages only). */
+  public async speakText(languageId: LanguageId, voiceId: string, text: string, onEnded?: () => void): Promise<void> {
+    if (!PIPER_LANGUAGES.has(languageId)) throw new Error('Live synthesis is not available for this language');
+    await this.preloadVoice(languageId, voiceId);
+    const ctx = this.ctx;
+    if (!ctx) return;
+    const { samples, samplingRate } = await piper.speak(text, voiceId);
+    this.stop();
+    const buffer = ctx.createBuffer(1, samples.length, samplingRate);
+    buffer.copyToChannel(samples as Float32Array<ArrayBuffer>, 0);
+    const source = ctx.createBufferSource();
+    source.buffer = buffer;
+    source.connect(ctx.destination);
+    source.onended = () => {
+      this.activeSources = this.activeSources.filter((s) => s !== source);
+      this.isPlaying = false;
+      onEnded?.();
+    };
+    this.activeSources.push(source);
+    this.isPlaying = true;
+    source.start();
+  }
+
   public isVoiceReady(languageId: LanguageId, voiceId: string): boolean {
     return this.preloadedVoices.has(`${languageId}/${voiceId}`);
   }

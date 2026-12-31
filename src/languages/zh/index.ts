@@ -12,10 +12,10 @@ export const chineseLanguage: LanguageDefinition = {
   flag: '🇨🇳',
   defaultVoice: 'zh_CN-huayan-x_low',
   voices: {
-    'zh_CN-chaowen-medium': { id: 'zh_CN-chaowen-medium', name: 'Chaowen', gender: 'Female', avatar: '👨', sizeLabel: '~63 MB' },
-    'zh_CN-huayan-medium': { id: 'zh_CN-huayan-medium', name: 'Huayan', gender: 'Female', avatar: '👩', sizeLabel: '~63 MB' },
-    'zh_CN-huayan-x_low': { id: 'zh_CN-huayan-x_low', name: 'Huayan (light)', gender: 'Female', avatar: '👩', sizeLabel: '~21 MB' },
-    'zh_CN-xiao_ya-medium': { id: 'zh_CN-xiao_ya-medium', name: 'Xiao Ya', gender: 'Female', avatar: '👩', sizeLabel: '~63 MB' },
+    'zh_CN-chaowen-medium': { id: 'zh_CN-chaowen-medium', name: 'Chaowen', gender: 'Female', avatar: '👨', sizeLabel: '~63 MB', sampleRate: 22050 },
+    'zh_CN-huayan-medium': { id: 'zh_CN-huayan-medium', name: 'Huayan', gender: 'Female', avatar: '👩', sizeLabel: '~63 MB', sampleRate: 22050 },
+    'zh_CN-huayan-x_low': { id: 'zh_CN-huayan-x_low', name: 'Huayan (light)', gender: 'Female', avatar: '👩', sizeLabel: '~21 MB', sampleRate: 16000 },
+    'zh_CN-xiao_ya-medium': { id: 'zh_CN-xiao_ya-medium', name: 'Xiao Ya', gender: 'Female', avatar: '👩', sizeLabel: '~63 MB', sampleRate: 22050 },
   },
   uiText: {
     title: 'Chinese Numbers Game',
