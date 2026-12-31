@@ -10,7 +10,7 @@ export const chineseLanguage: LanguageDefinition = {
   name: 'Chinese',
   nativeName: '中文',
   flag: '🇨🇳',
-  defaultVoice: 'zh_CN-huayan-x_low',
+  defaultVoice: 'zh_CN-chaowen-medium',
   voices: {
     'zh_CN-chaowen-medium': { id: 'zh_CN-chaowen-medium', name: 'Chaowen', gender: 'Female', avatar: '👨', sizeLabel: '~63 MB', sampleRate: 22050 },
     'zh_CN-huayan-medium': { id: 'zh_CN-huayan-medium', name: 'Huayan', gender: 'Female', avatar: '👩', sizeLabel: '~63 MB', sampleRate: 22050 },

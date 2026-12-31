@@ -6,7 +6,7 @@ const baseSettings: GameSettings = {
   language: 'zh',
   numberType: 'classic',
   difficulty: 'easy',
-  voice: 'zh_CN-huayan-x_low',
+  voice: 'zh_CN-chaowen-medium',
   range: { min: 0, max: 99 },
   dateOptions: { includeYears: false },
   phoneOptions: { includeNo: true },

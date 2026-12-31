@@ -385,7 +385,7 @@ export class AudioPlayer {
     tokens: (string | { pause: number })[],
     speed: number = 1.0,
     languageId: LanguageId = 'zh',
-    voiceId: string = 'zh_CN-huayan-x_low',
+    voiceId: string = 'zh_CN-chaowen-medium',
     onEnded?: () => void,
     tokenGapMs?: number,
     wordGapMs?: number
