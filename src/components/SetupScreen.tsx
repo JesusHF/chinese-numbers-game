@@ -13,7 +13,7 @@ import { getLanguage } from '../languages';
 import { audioPlayer } from '../utils/audioPlayer';
 import { useModelProgress } from '../hooks/useModelProgress';
 import { ModelLoadingBar } from './ModelLoadingBar';
-import { Hash, Phone, Calendar, Clock, Play, Eye, EyeOff, Volume2 } from 'lucide-react';
+import { Hash, Phone, Calendar, Clock, Play, Eye, EyeOff, Volume2, Square } from 'lucide-react';
 
 const TEST_TEXT = '你好，欢迎使用浏览器语音合成。这段声音完全在你的设备上生成，不会上传任何数据。';
 
@@ -39,11 +39,10 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
   const [elapsedMs, setElapsedMs] = useState(0);
   const [loadDurationMs, setLoadDurationMs] = useState<number | null>(null);
   const [testText, setTestText] = useState(TEST_TEXT);
-  const [testing, setTesting] = useState(false);
+  const [speakState, setSpeakState] = useState<'idle' | 'synthesizing' | 'playing'>('idle');
   const [testError, setTestError] = useState<string | null>(null);
   const { progress, speed, status, onProgress, reset } = useModelProgress();
   const lastReadyVoice = useRef<string | null>(null);
-  const previewVoice = useRef<string | null>(null);
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
   const onUpdateRef = useRef(onUpdateSettings);
@@ -68,10 +67,6 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
         if (cancelled) return;
         lastReadyVoice.current = voiceId;
         setLoadDurationMs(performance.now() - startedAt);
-        if (previewVoice.current === voiceId) {
-          previewVoice.current = null;
-          audioPlayer.playTokens(['8'], 1.0, settings.language, voiceId);
-        }
       })
       .catch((err) => {
         if (cancelled) return;
@@ -107,14 +102,20 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
     ? loading ? `${(elapsedMs / 1000).toFixed(1)} s…` : '—'
     : loadDurationMs < 1000 ? `${Math.round(loadDurationMs)} ms` : `${(loadDurationMs / 1000).toFixed(2)} s`;
 
-  const handleTest = async () => {
+  const handleSpeak = async () => {
+    if (speakState === 'playing') {
+      audioPlayer.stop();
+      setSpeakState('idle');
+      return;
+    }
     setTestError(null);
-    setTesting(true);
+    setSpeakState('synthesizing');
     try {
-      await audioPlayer.speakText(settings.language, settings.voice, testText, () => setTesting(false));
+      await audioPlayer.speakText(settings.language, settings.voice, testText, () => setSpeakState('idle'));
+      setSpeakState((prev) => (prev === 'synthesizing' ? 'playing' : prev));
     } catch (err) {
       setTestError(err instanceof Error ? err.message : String(err));
-      setTesting(false);
+      setSpeakState('idle');
     }
   };
 
@@ -133,12 +134,6 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
 
   const handleVoiceToggle = (voiceId: string) => {
     onUpdateSettings({ ...settings, voice: voiceId });
-    // Play a preview sound (e.g. '8'); Piper voices play it once they finish loading.
-    if (usesPiper) {
-      previewVoice.current = voiceId;
-    } else {
-      audioPlayer.playTokens(['8'], 1.0, settings.language, voiceId);
-    }
   };
 
   const handleMinChange = (minVal: number) => {
@@ -241,12 +236,18 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
             />
             <button
               type="button"
-              onClick={() => void handleTest()}
-              disabled={loading || testing || !testText.trim()}
+              onClick={() => void handleSpeak()}
+              disabled={loading || speakState === 'synthesizing' || (speakState === 'idle' && !testText.trim())}
               className="px-3 py-1.5 rounded-lg text-xs font-medium bg-stone-900/90 border border-stone-700/70 text-stone-200 hover:bg-stone-800 disabled:opacity-50 disabled:cursor-not-allowed flex items-center space-x-1.5"
             >
-              <Volume2 className="w-3.5 h-3.5 text-amber-400" />
-              <span>{testing ? 'Synthesizing…' : 'Test voice'}</span>
+              {speakState === 'playing' ? (
+                <Square className="w-3.5 h-3.5 text-amber-400" />
+              ) : (
+                <Volume2 className="w-3.5 h-3.5 text-amber-400" />
+              )}
+              <span>
+                {speakState === 'synthesizing' ? 'Synthesizing…' : speakState === 'playing' ? 'Stop' : 'Speak'}
+              </span>
             </button>
             {testError && <p role="alert" className="text-xs text-red-400">{testError}</p>}
           </>
