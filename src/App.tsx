@@ -34,6 +34,7 @@ export const App: React.FC = () => {
   const [questions, setQuestions] = useState<Question[]>([]);
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [results, setResults] = useState<UserAnswerResult[]>([]);
+  const [voiceEpoch, setVoiceEpoch] = useState(0);
   const [tokenGapMs, setTokenGapMs] = useState<number>(() => audioPlayer.getTokenGapMs(settings.language));
   const [wordGapMs, setWordGapMs] = useState<number>(() => audioPlayer.getWordGapMs());
   const [phoneWordGapMs, setPhoneWordGapMs] = useState<number>(() => audioPlayer.getPhoneWordGapMs());
@@ -63,6 +64,11 @@ export const App: React.FC = () => {
   const handleTimeWordGapChange = (nextGapMs: number) => {
     const persisted = audioPlayer.setTimeWordGapMs(nextGapMs);
     setTimeWordGapMs(persisted);
+  };
+
+  const handleStorageCleared = () => {
+    audioPlayer.resetPiper();
+    setVoiceEpoch((n) => n + 1);
   };
 
   const handleLanguageChange = (langId: LanguageId) => {
@@ -126,6 +132,7 @@ export const App: React.FC = () => {
         timeWordGapMs={timeWordGapMs}
         onTimeWordGapChange={handleTimeWordGapChange}
         canEditAudioTiming={screen === 'setup'}
+        onStorageCleared={handleStorageCleared}
       />
 
       <main className="flex-1 flex flex-col justify-center">
@@ -134,6 +141,7 @@ export const App: React.FC = () => {
             settings={settings}
             onUpdateSettings={setSettings}
             onStartGame={handleStartGame}
+            voiceEpoch={voiceEpoch}
           />
         )}
 

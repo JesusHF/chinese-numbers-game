@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   GameSettings,
   NumberTypeId,
@@ -11,21 +11,81 @@ import {
 import { VoiceConfig } from '../types/language';
 import { getLanguage } from '../languages';
 import { audioPlayer } from '../utils/audioPlayer';
+import { useModelProgress } from '../hooks/useModelProgress';
+import { ModelLoadingBar } from './ModelLoadingBar';
 import { Hash, Phone, Calendar, Clock, Play, Eye, EyeOff, Volume2 } from 'lucide-react';
 
 interface SetupScreenProps {
   settings: GameSettings;
   onUpdateSettings: (newSettings: GameSettings) => void;
   onStartGame: () => void;
+  /** Changes when cached voices were cleared, forcing the selected voice to be loaded again. */
+  voiceEpoch?: number;
 }
 
 export const SetupScreen: React.FC<SetupScreenProps> = ({
   settings,
   onUpdateSettings,
   onStartGame,
+  voiceEpoch = 0,
 }) => {
   const lang = getLanguage(settings.language);
   const voices = lang.voices;
+  const usesPiper = settings.language === 'zh';
+  const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [elapsedMs, setElapsedMs] = useState(0);
+  const { progress, speed, status, onProgress, reset } = useModelProgress();
+  const lastReadyVoice = useRef<string | null>(null);
+  const previewVoice = useRef<string | null>(null);
+  const settingsRef = useRef(settings);
+  settingsRef.current = settings;
+  const onUpdateRef = useRef(onUpdateSettings);
+  onUpdateRef.current = onUpdateSettings;
+
+  // Downloads (or reads from cache) the selected Piper voice and prepares its tokens.
+  useEffect(() => {
+    if (!usesPiper) return;
+    let cancelled = false;
+    const voiceId = settings.voice;
+    const startedAt = performance.now();
+    reset();
+    setLoadError(null);
+    setLoading(true);
+    setElapsedMs(0);
+    const timer = window.setInterval(() => setElapsedMs(performance.now() - startedAt), 100);
+
+    audioPlayer
+      .preloadVoice(settings.language, voiceId, onProgress)
+      .then(() => {
+        if (cancelled) return;
+        lastReadyVoice.current = voiceId;
+        if (previewVoice.current === voiceId) {
+          previewVoice.current = null;
+          audioPlayer.playTokens(['8'], 1.0, settings.language, voiceId);
+        }
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setLoadError(err instanceof Error ? err.message : String(err));
+        const fallback = lastReadyVoice.current;
+        if (fallback && fallback !== voiceId) {
+          onUpdateRef.current({ ...settingsRef.current, voice: fallback });
+        }
+      })
+      .finally(() => {
+        window.clearInterval(timer);
+        if (cancelled) return;
+        reset();
+        setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [usesPiper, settings.language, settings.voice, voiceEpoch]);
 
   const handleTypeSelect = (type: NumberTypeId) => {
     onUpdateSettings({ ...settings, numberType: type });
@@ -42,8 +102,12 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
 
   const handleVoiceToggle = (voiceId: string) => {
     onUpdateSettings({ ...settings, voice: voiceId });
-    // Play a preview sound (e.g. '8')
-    audioPlayer.playTokens(['8'], 1.0, settings.language, voiceId);
+    // Play a preview sound (e.g. '8'); Piper voices play it once they finish loading.
+    if (usesPiper) {
+      previewVoice.current = voiceId;
+    } else {
+      audioPlayer.playTokens(['8'], 1.0, settings.language, voiceId);
+    }
   };
 
   const handleMinChange = (minVal: number) => {
@@ -115,7 +179,7 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
                       ? 'bg-red-600 text-white shadow-sm font-semibold'
                       : 'text-stone-400 hover:text-stone-200 hover:bg-stone-800'
                   }`}
-                  title={`Switch to ${voice.name} (${voice.gender}) natural voice`}
+                  title={`Switch to ${voice.name} (${voice.gender}) natural voice${voice.sizeLabel ? ` · ${voice.sizeLabel} download on first use` : ''}`}
                 >
                   <span>{voice.avatar}</span>
                   <span>{voice.name}</span>
@@ -415,11 +479,21 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
       )}
 
       {/* Start Button */}
-      <div className="pt-2">
+      <div className="pt-2 space-y-3">
+        <ModelLoadingBar progress={loading ? progress : null} speed={speed} status={status} elapsedMs={elapsedMs} />
+        {loading && progress == null && (
+          <p role="status" className="text-xs text-stone-400 text-center">Loading voice…</p>
+        )}
+        {loadError && (
+          <p role="alert" className="text-xs text-red-400 text-center">
+            Could not load the voice: {loadError}
+          </p>
+        )}
         <button
           type="button"
           onClick={onStartGame}
-          className="w-full py-4 rounded-xl bg-gradient-to-r from-red-600 to-amber-600 hover:from-red-500 hover:to-amber-500 text-white font-bold text-base flex items-center justify-center space-x-2 shadow-xl shadow-red-950/50 transition-all active:scale-[0.99]"
+          disabled={loading}
+          className="disabled:opacity-50 disabled:cursor-not-allowed w-full py-4 rounded-xl bg-gradient-to-r from-red-600 to-amber-600 hover:from-red-500 hover:to-amber-500 text-white font-bold text-base flex items-center justify-center space-x-2 shadow-xl shadow-red-950/50 transition-all active:scale-[0.99]"
         >
           <Play className="w-5 h-5 fill-current" />
           <span>Start Practice</span>

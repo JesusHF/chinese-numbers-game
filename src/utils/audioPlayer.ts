@@ -1,5 +1,10 @@
 import { LanguageId } from '../types/language';
 import { NumberTypeId } from '../types/game';
+import type { ProgressInfo } from 'runonweb/core';
+import { ZH_TOKEN_TEXT } from '../languages/zh/tokens';
+import { piper, trimSilence } from './piperTTS';
+
+const PIPER_LANGUAGES: ReadonlySet<LanguageId> = new Set<LanguageId>(['zh']);
 
 export const DEFAULT_TOKEN_GAP_MS = 5;
 export const DEFAULT_TOKEN_GAP_MS_BY_LANGUAGE: Record<LanguageId, number> = {
@@ -96,6 +101,7 @@ export class AudioPlayer {
   // Caches: `${languageId}/${voiceId}` -> (tokenKey -> AudioBuffer)
   private voiceCaches: Map<string, Map<string, AudioBuffer>> = new Map();
   private preloadedVoices: Set<string> = new Set();
+  private pendingLoads: Map<string, Promise<void>> = new Map();
   private activeSources: AudioBufferSourceNode[] = [];
   private isPlaying: boolean = false;
   private playTimeoutId: number | null = null;
@@ -210,10 +216,29 @@ export class AudioPlayer {
     }
   }
 
-  public async preloadVoice(languageId: LanguageId, voiceId: string): Promise<void> {
+  /**
+   * Loads a voice. Chinese voices are Piper models downloaded on first use (errors are thrown,
+   * progress is reported); other languages use pre-rendered WAV files.
+   */
+  public async preloadVoice(
+    languageId: LanguageId,
+    voiceId: string,
+    onProgress?: (info: ProgressInfo) => void
+  ): Promise<void> {
     const cacheKey = `${languageId}/${voiceId}`;
     if (this.preloadedVoices.has(cacheKey)) return;
     await this.init();
+
+    if (PIPER_LANGUAGES.has(languageId)) {
+      let pending = this.pendingLoads.get(cacheKey);
+      if (!pending) {
+        pending = this.loadPiperVoice(cacheKey, voiceId, onProgress).finally(() => {
+          this.pendingLoads.delete(cacheKey);
+        });
+        this.pendingLoads.set(cacheKey, pending);
+      }
+      return pending;
+    }
 
     try {
       const response = await fetch(`/audio/${languageId}/${voiceId}/manifest.json`);
@@ -249,6 +274,44 @@ export class AudioPlayer {
     }
   }
 
+  private async loadPiperVoice(
+    cacheKey: string,
+    voiceId: string,
+    onProgress?: (info: ProgressInfo) => void
+  ): Promise<void> {
+    await piper.load(voiceId, onProgress);
+    const ctx = this.ctx;
+    if (!ctx) return;
+    onProgress?.({ status: 'preparing' } as ProgressInfo);
+
+    const cache = new Map<string, AudioBuffer>();
+    for (const [key, text] of Object.entries(ZH_TOKEN_TEXT)) {
+      const { samples, samplingRate } = await piper.speak(text, voiceId);
+      const trimmed = trimSilence(samples, samplingRate);
+      if (trimmed.length === 0) continue;
+      const buffer = ctx.createBuffer(1, trimmed.length, samplingRate);
+      buffer.copyToChannel(trimmed as Float32Array<ArrayBuffer>, 0);
+      cache.set(key, buffer);
+    }
+    this.voiceCaches.set(cacheKey, cache);
+    this.preloadedVoices.add(cacheKey);
+  }
+
+  public isVoiceReady(languageId: LanguageId, voiceId: string): boolean {
+    return this.preloadedVoices.has(`${languageId}/${voiceId}`);
+  }
+
+  /** Drops all in-memory Piper state (call after cached voices are deleted). */
+  public resetPiper(): void {
+    piper.dispose();
+    for (const key of [...this.preloadedVoices]) {
+      if (PIPER_LANGUAGES.has(key.split('/')[0] as LanguageId)) {
+        this.preloadedVoices.delete(key);
+        this.voiceCaches.delete(key);
+      }
+    }
+  }
+
   public stop(): void {
     if (this.playTimeoutId !== null) {
       globalThis.clearTimeout(this.playTimeoutId);
@@ -270,13 +333,18 @@ export class AudioPlayer {
     tokens: (string | { pause: number })[],
     speed: number = 1.0,
     languageId: LanguageId = 'zh',
-    voiceId: string = 'serena',
+    voiceId: string = 'zh_CN-huayan-x_low',
     onEnded?: () => void,
     tokenGapMs?: number,
     wordGapMs?: number
   ): Promise<void> {
     const cacheKey = `${languageId}/${voiceId}`;
-    await this.preloadVoice(languageId, voiceId);
+    try {
+      await this.preloadVoice(languageId, voiceId);
+    } catch (err) {
+      console.warn(`Failed to load voice ${cacheKey}:`, err);
+      return;
+    }
     this.stop();
 
     if (!this.ctx) return;

@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Play, RotateCcw, Settings } from 'lucide-react';
+import { StorageMenu } from './StorageMenu';
 import { GameSettings } from '../types/game';
 import { LanguageId } from '../types/language';
 import { LANGUAGES, getLanguage } from '../languages';
@@ -32,6 +33,7 @@ interface HeaderProps {
   timeWordGapMs: number;
   onTimeWordGapChange: (gapMs: number) => void;
   canEditAudioTiming: boolean;
+  onStorageCleared: () => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -48,6 +50,7 @@ export const Header: React.FC<HeaderProps> = ({
   timeWordGapMs,
   onTimeWordGapChange,
   canEditAudioTiming,
+  onStorageCleared,
 }) => {
   const [isGapOpen, setIsGapOpen] = useState(false);
   const popoverRef = useRef<HTMLDivElement>(null);
@@ -189,6 +192,10 @@ export const Header: React.FC<HeaderProps> = ({
               );
             })}
           </select>
+
+          {settings.language === 'zh' && canEditAudioTiming && (
+            <StorageMenu onCleared={onStorageCleared} />
+          )}
 
           <div className="relative shrink-0" ref={popoverRef}>
             {canEditAudioTiming ? (

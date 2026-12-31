@@ -15,7 +15,10 @@ An interactive web-based listening practice game for Mandarin Chinese and Japane
     - **Medium**: `1.0x` speed + **strict audio-only** (zero visual clues).
     - **Hard**: `1.2x` speed + **strict audio-only** (fast speech).
   - **Number Range**: Dual dropdowns (Min: `0` to `1,000,000`, Max: `9` to `9,999,999`) with smart defaults per difficulty.
-- **Pre-cached Zero-Latency Audio**:
+- **Live Chinese voices (Piper)**:
+  - Four Mandarin Piper voices run in the browser (`runonweb`, WASM, Web Worker) and are downloaded on first use (~21–63 MB) with a progress bar and MB/s readout.
+  - Voices are cached in Cache Storage; the storage button in the header lists them and lets you delete one or all. Note: `runonweb` is installed from `../runonweb.ai/packages/runonweb` until a release with Piper is published.
+- **Pre-cached Zero-Latency Audio** (Japanese):
   - Sample-accurate, silence-trimmed 24kHz WAV files stored per language and voice under `public/audio/<lang>/<voice>/` and preloaded into browser memory.
   - Frame-perfect Web Audio API scheduling with playback rate adjustment.
   - Automatic playback upon question presentation + `[Space]` replay shortcut.

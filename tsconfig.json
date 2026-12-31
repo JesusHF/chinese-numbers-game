@@ -8,6 +8,10 @@
     "moduleResolution": "bundler",
     "allowImportingTsExtensions": false,
     "resolveJsonModule": true,
+    "paths": {
+      "runonweb/core": ["./src/types/runonweb-core.d.ts"],
+      "runonweb/tts": ["./src/types/runonweb-tts.d.ts"]
+    },
     "isolatedModules": true,
     "noEmit": true,
     "jsx": "react-jsx",

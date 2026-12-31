@@ -7,6 +7,8 @@ export interface VoiceConfig {
   name: string;
   gender: 'Female' | 'Male';
   avatar: string;
+  /** Download size hint for voices that are fetched on first use. */
+  sizeLabel?: string;
 }
 
 export interface LanguageUIText {
