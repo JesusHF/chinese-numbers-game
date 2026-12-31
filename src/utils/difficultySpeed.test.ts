@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect } from 'bun:test';
 import { clampSpeed, SPEED_RANGES } from './difficultySpeed';
 
 describe('clampSpeed', () => {

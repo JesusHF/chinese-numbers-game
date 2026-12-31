@@ -27,27 +27,26 @@ An interactive web-based listening practice game for Mandarin Chinese and Japane
 
 ### Prerequisites
 
-- Node.js (v18+)
-- npm
+- [Bun](https://bun.sh)
 
 ### Installation & Run
 
 ```bash
 # Install dependencies
-npm install
+bun install
 
 # Start development server
-npm run dev
+bun run dev
 ```
 
 Open `http://localhost:5173` in your browser.
 
 ### Scripts
 
-- `npm run dev`: Starts local Vite dev server.
-- `npm run build`: Type-checks and creates production build.
-- `npm run preview`: Previews production build locally.
-- `npm run test`: Runs unit tests via Vitest.
+- `bun run dev`: Starts local Vite dev server.
+- `bun run build`: Type-checks and creates production build.
+- `bun run preview`: Previews production build locally.
+- `bun test`: Runs unit tests via Bun's built-in test runner.
 - `python3 scripts/generate_audio.py`: Regenerates audio and silence-trims it into `public/audio/<lang>/<voice>/`.
   - Chinese (`--lang zh`) uses local **Qwen3-TTS** via `mlx-audio` (Apple Silicon, Python 3.10+, e.g. `.venv-tts/bin/python scripts/generate_audio.py --lang zh`).
   - Use `--voice <id>` to limit generation to a single voice.

@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, mock } from 'bun:test';
 import {
   AudioPlayer,
   clampTokenGapMs,
@@ -39,9 +39,9 @@ function createMockPlayer(durations: Record<string, number>) {
       const src = {
         buffer: null as AudioBuffer | null,
         playbackRate: { value: 1 },
-        connect: vi.fn(),
-        stop: vi.fn(),
-        disconnect: vi.fn(),
+        connect: mock(),
+        stop: mock(),
+        disconnect: mock(),
         start: (when: number) => {
           const tok = src.buffer ? tokenByBuffer.get(src.buffer) ?? '?' : '?';
           scheduled.push({ token: tok, startTime: when });

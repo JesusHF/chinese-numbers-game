@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect } from 'bun:test';
 import { generatePhoneQuestion } from './phoneMode';
 import { generateDateQuestion } from './dateMode';
 import { buildChineseTimeQuestion, generateTimeQuestion } from './timeMode';

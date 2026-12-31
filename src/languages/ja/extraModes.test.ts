@@ -1,15 +1,15 @@
-import { describe, it, expect, vi, afterEach } from 'vitest';
+import { describe, it, expect, spyOn, mock, afterEach } from 'bun:test';
 import { generateJapanesePhoneQuestion } from './phoneMode';
 import { generateJapaneseDateQuestion } from './dateMode';
 import { buildJapaneseTimeQuestion, generateJapaneseTimeQuestion } from './timeMode';
 
 afterEach(() => {
-  vi.restoreAllMocks();
+  mock.restore();
 });
 
 describe('Japanese phoneMode', () => {
   it('generates a 090 number with digit-by-digit audio and "no" pauses', () => {
-    vi.spyOn(Math, 'random').mockReturnValue(0);
+    spyOn(Math, 'random').mockReturnValue(0);
 
     const q = generateJapanesePhoneQuestion('mobile');
     expect(q.displayLabel).toBe('090-0000-0000');
@@ -25,7 +25,7 @@ describe('Japanese phoneMode', () => {
   });
 
   it('can omit の between number groups while keeping the pause', () => {
-    vi.spyOn(Math, 'random').mockReturnValue(0);
+    spyOn(Math, 'random').mockReturnValue(0);
 
     const q = generateJapanesePhoneQuestion('mobile', false);
     expect(q.audioTokens).not.toContain('no');
@@ -42,18 +42,18 @@ describe('Japanese phoneMode', () => {
     ];
 
     for (const { random, kana, romaji } of cases) {
-      vi.spyOn(Math, 'random').mockReturnValue(random);
+      spyOn(Math, 'random').mockReturnValue(random);
       const q = generateJapanesePhoneQuestion('mobile');
       expect(q.hanzi).toContain(kana);
       expect(q.pinyin).toContain(romaji);
-      vi.restoreAllMocks();
+      mock.restore();
     }
   });
 });
 
 describe('Japanese dateMode', () => {
   it('uses しがつ and ついたち for April 1st', () => {
-    vi.spyOn(Math, 'random')
+    spyOn(Math, 'random')
       .mockReturnValueOnce(0.3) // month 4
       .mockReturnValueOnce(0); // day 1
 
@@ -66,7 +66,7 @@ describe('Japanese dateMode', () => {
   });
 
   it('uses native readings such as はつか for the 20th', () => {
-    vi.spyOn(Math, 'random')
+    spyOn(Math, 'random')
       .mockReturnValueOnce(0) // month 1
       .mockReturnValueOnce(19 / 31); // day 20
 
@@ -76,7 +76,7 @@ describe('Japanese dateMode', () => {
   });
 
   it('reads years digit by digit before the month', () => {
-    vi.spyOn(Math, 'random')
+    spyOn(Math, 'random')
       .mockReturnValueOnce(0) // month 1
       .mockReturnValueOnce(0) // day 1
       .mockReturnValueOnce(0); // year 1980

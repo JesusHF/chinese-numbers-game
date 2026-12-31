@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, spyOn, mock } from 'bun:test';
 import { generateQuestion, getLanguage, LANGUAGES } from './index';
 import { GameSettings } from '../types/game';
 
@@ -22,7 +22,7 @@ describe('language registry', () => {
   });
 
   it('delegates question generation to the active language', () => {
-    vi.spyOn(Math, 'random').mockReturnValue(0);
+    spyOn(Math, 'random').mockReturnValue(0);
 
     const zhQuestion = generateQuestion(baseSettings);
     expect(zhQuestion.hanzi).toBe('零');
@@ -35,6 +35,6 @@ describe('language registry', () => {
     expect(jaQuestion.hanzi).toContain('ゼロ');
     expect(getLanguage('ja').generateQuestion(baseSettings).id).toContain('ja-');
 
-    vi.restoreAllMocks();
+    mock.restore();
   });
 });
