@@ -96,12 +96,24 @@ function loadStoredMs(key: string, clamp: (v: number) => number, fallback: numbe
   }
 }
 
+/** Chinese text spoken for a token sequence; pauses become commas so Piper breathes there. */
+export function tokensToText(tokens: (string | { pause: number })[]): string {
+  return tokens
+    .map((t) => (typeof t === 'string' ? ZH_TOKEN_TEXT[t] ?? '' : '，'))
+    .join('')
+    .replace(/，+/g, '，')
+    .replace(/^，|，$/g, '');
+}
+
 export class AudioPlayer {
   private ctx: AudioContext | null = null;
   // Caches: `${languageId}/${voiceId}` -> (tokenKey -> AudioBuffer)
   private voiceCaches: Map<string, Map<string, AudioBuffer>> = new Map();
   private preloadedVoices: Set<string> = new Set();
   private pendingLoads: Map<string, Promise<void>> = new Map();
+  // Piper output: `${languageId}/${voiceId}@${speed}` -> (token key or phrase text -> AudioBuffer)
+  private piperBuffers: Map<string, Map<string, AudioBuffer>> = new Map();
+  private playRequestId = 0;
   private activeSources: AudioBufferSourceNode[] = [];
   private isPlaying: boolean = false;
   private playTimeoutId: number | null = null;
@@ -280,30 +292,43 @@ export class AudioPlayer {
     onProgress?: (info: ProgressInfo) => void
   ): Promise<void> {
     await piper.load(voiceId, onProgress);
-    const ctx = this.ctx;
-    if (!ctx) return;
-    onProgress?.({ status: 'preparing' } as ProgressInfo);
-
-    const cache = new Map<string, AudioBuffer>();
-    for (const [key, text] of Object.entries(ZH_TOKEN_TEXT)) {
-      const { samples, samplingRate } = await piper.speak(text, voiceId);
-      const trimmed = trimSilence(samples, samplingRate);
-      if (trimmed.length === 0) continue;
-      const buffer = ctx.createBuffer(1, trimmed.length, samplingRate);
-      buffer.copyToChannel(trimmed as Float32Array<ArrayBuffer>, 0);
-      cache.set(key, buffer);
-    }
-    this.voiceCaches.set(cacheKey, cache);
     this.preloadedVoices.add(cacheKey);
   }
 
+  /** Synthesizes `text` at `speed` (pitch-preserving: Piper changes the phoneme length) and caches it. */
+  private async synthesize(
+    languageId: LanguageId,
+    voiceId: string,
+    text: string,
+    speed: number,
+    trim: boolean
+  ): Promise<AudioBuffer | null> {
+    const ctx = this.ctx;
+    if (!ctx) return null;
+    const cacheKey = `${languageId}/${voiceId}@${speed}`;
+    let cache = this.piperBuffers.get(cacheKey);
+    if (!cache) {
+      cache = new Map();
+      this.piperBuffers.set(cacheKey, cache);
+    }
+    const cached = cache.get(text);
+    if (cached) return cached;
+    const { samples, samplingRate } = await piper.speak(text, voiceId, speed);
+    const pcm = trim ? trimSilence(samples, samplingRate) : samples;
+    if (pcm.length === 0) return null;
+    const buffer = ctx.createBuffer(1, pcm.length, samplingRate);
+    buffer.copyToChannel(pcm as Float32Array<ArrayBuffer>, 0);
+    cache.set(text, buffer);
+    return buffer;
+  }
+
   /** Synthesizes `text` live with a Piper voice and plays it (Piper languages only). */
-  public async speakText(languageId: LanguageId, voiceId: string, text: string, onEnded?: () => void): Promise<void> {
+  public async speakText(languageId: LanguageId, voiceId: string, text: string, speed: number = 1, onEnded?: () => void): Promise<void> {
     if (!PIPER_LANGUAGES.has(languageId)) throw new Error('Live synthesis is not available for this language');
     await this.preloadVoice(languageId, voiceId);
     const ctx = this.ctx;
     if (!ctx) return;
-    const { samples, samplingRate } = await piper.speak(text, voiceId);
+    const { samples, samplingRate } = await piper.speak(text, voiceId, speed);
     this.stop();
     const buffer = ctx.createBuffer(1, samples.length, samplingRate);
     buffer.copyToChannel(samples as Float32Array<ArrayBuffer>, 0);
@@ -333,9 +358,13 @@ export class AudioPlayer {
         this.voiceCaches.delete(key);
       }
     }
+    for (const key of [...this.piperBuffers.keys()]) {
+      if (PIPER_LANGUAGES.has(key.split('/')[0] as LanguageId)) this.piperBuffers.delete(key);
+    }
   }
 
   public stop(): void {
+    this.playRequestId++;
     if (this.playTimeoutId !== null) {
       globalThis.clearTimeout(this.playTimeoutId);
       this.playTimeoutId = null;
@@ -369,10 +398,23 @@ export class AudioPlayer {
       return;
     }
     this.stop();
+    const requestId = this.playRequestId;
 
     if (!this.ctx) return;
 
-    const cache = this.voiceCaches.get(cacheKey);
+    const isPiper = PIPER_LANGUAGES.has(languageId);
+    let cache = this.voiceCaches.get(cacheKey);
+    if (isPiper) {
+      try {
+        const buffer = await this.synthesize(languageId, voiceId, tokensToText(tokens), speed, true);
+        if (requestId !== this.playRequestId || !buffer || !this.ctx) return;
+        this.playPhrase(buffer, onEnded);
+        return;
+      } catch (err) {
+        console.warn(`Failed to synthesize ${cacheKey}:`, err);
+        return;
+      }
+    }
     if (!cache) return;
 
     this.isPlaying = true;
@@ -400,13 +442,14 @@ export class AudioPlayer {
 
       const source = this.ctx.createBufferSource();
       source.buffer = buffer;
-      source.playbackRate.value = speed;
+      // Piper audio is already generated at the target speed; resampling would shift the pitch.
+      source.playbackRate.value = isPiper ? 1 : speed;
       source.connect(this.ctx.destination);
 
       source.start(currentTime);
       this.activeSources.push(source);
 
-      const duration = buffer.duration / speed;
+      const duration = buffer.duration / (isPiper ? 1 : speed);
       currentTime += duration;
 
       // Apply tokenGapSec before counters/units (within a word), and wordGapSec between separate words (including after unit tokens)
@@ -422,6 +465,20 @@ export class AudioPlayer {
       this.isPlaying = false;
       if (onEnded) onEnded();
     }, totalDurationMs) as unknown as number;
+  }
+
+  private playPhrase(buffer: AudioBuffer, onEnded?: () => void): void {
+    const ctx = this.ctx!;
+    const source = ctx.createBufferSource();
+    source.buffer = buffer;
+    source.connect(ctx.destination);
+    source.start(ctx.currentTime + 0.05);
+    this.activeSources.push(source);
+    this.isPlaying = true;
+    this.playTimeoutId = globalThis.setTimeout(() => {
+      this.isPlaying = false;
+      onEnded?.();
+    }, (buffer.duration + 0.05) * 1000) as unknown as number;
   }
 
   public getIsPlaying(): boolean {

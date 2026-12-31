@@ -20,3 +20,12 @@ describe('concatFloat32', () => {
     expect([...concatFloat32([new Float32Array([1, 2]), new Float32Array([3])])]).toEqual([1, 2, 3]);
   });
 });
+
+import { tokensToText } from './audioPlayer';
+
+describe('tokensToText', () => {
+  it('maps tokens to Chinese and turns pauses into commas', () => {
+    expect(tokensToText(['5', '100', '2', '10', '3'])).toBe('五百二十三');
+    expect(tokensToText(['yao', '3', { pause: 180 }, '8', { pause: 180 }])).toBe('幺三，八');
+  });
+});

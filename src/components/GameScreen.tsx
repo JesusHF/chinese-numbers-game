@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { GameSettings, Question, UserAnswerResult, DIFFICULTIES, NumberTypeId } from '../types/game';
 import { audioPlayer } from '../utils/audioPlayer';
+import { getDifficultySpeed } from '../utils/difficultySpeed';
 import { getLanguage } from '../languages';
 import { FeedbackCard } from './FeedbackCard';
 import { Volume2, Send, AlertCircle } from 'lucide-react';
@@ -65,6 +66,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({
   const inputRef = useRef<HTMLInputElement>(null);
 
   const diffConfig = DIFFICULTIES[settings.difficulty];
+  const difficultySpeed = getDifficultySpeed(settings.difficulty);
   const lang = getLanguage(settings.language);
 
   // Play audio for current question using active voice and speed
@@ -72,7 +74,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({
     setIsPlayingAudio(true);
     audioPlayer.playTokens(
       question.audioTokens,
-      diffConfig.speed * speedMultiplier,
+      difficultySpeed * speedMultiplier,
       settings.language,
       settings.voice,
       () => {
@@ -115,7 +117,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [currentResult, question.audioTokens, diffConfig.speed, settings.voice]);
+  }, [currentResult, question.audioTokens, difficultySpeed, settings.voice]);
 
   const handleSubmit = (e?: React.FormEvent) => {
     if (e) e.preventDefault();
@@ -154,7 +156,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({
           </span>
           <span>•</span>
           <span className="px-2 py-0.5 rounded bg-stone-800 text-amber-400 font-medium">
-            {diffConfig.name} ({diffConfig.speed}x)
+            {diffConfig.name} ({difficultySpeed}x)
           </span>
         </div>
 

@@ -35,36 +35,6 @@ export const App: React.FC = () => {
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [results, setResults] = useState<UserAnswerResult[]>([]);
   const [voiceEpoch, setVoiceEpoch] = useState(0);
-  const [tokenGapMs, setTokenGapMs] = useState<number>(() => audioPlayer.getTokenGapMs(settings.language));
-  const [wordGapMs, setWordGapMs] = useState<number>(() => audioPlayer.getWordGapMs());
-  const [phoneWordGapMs, setPhoneWordGapMs] = useState<number>(() => audioPlayer.getPhoneWordGapMs());
-  const [dateWordGapMs, setDateWordGapMs] = useState<number>(() => audioPlayer.getDateWordGapMs());
-  const [timeWordGapMs, setTimeWordGapMs] = useState<number>(() => audioPlayer.getTimeWordGapMs());
-
-  const handleTokenGapChange = (nextGapMs: number) => {
-    const persisted = audioPlayer.setTokenGapMs(nextGapMs, settings.language);
-    setTokenGapMs(persisted);
-  };
-
-  const handleWordGapChange = (nextGapMs: number) => {
-    const persisted = audioPlayer.setWordGapMs(nextGapMs);
-    setWordGapMs(persisted);
-  };
-
-  const handlePhoneWordGapChange = (nextGapMs: number) => {
-    const persisted = audioPlayer.setPhoneWordGapMs(nextGapMs);
-    setPhoneWordGapMs(persisted);
-  };
-
-  const handleDateWordGapChange = (nextGapMs: number) => {
-    const persisted = audioPlayer.setDateWordGapMs(nextGapMs);
-    setDateWordGapMs(persisted);
-  };
-
-  const handleTimeWordGapChange = (nextGapMs: number) => {
-    const persisted = audioPlayer.setTimeWordGapMs(nextGapMs);
-    setTimeWordGapMs(persisted);
-  };
 
   const handleStorageCleared = () => {
     audioPlayer.resetPiper();
@@ -78,7 +48,6 @@ export const App: React.FC = () => {
       language: langId,
       voice: lang.defaultVoice,
     }));
-    setTokenGapMs(audioPlayer.getTokenGapMs(langId));
 
     // Switching language ends the current practice session and returns to the main menu.
     audioPlayer.stop();
@@ -121,17 +90,7 @@ export const App: React.FC = () => {
       <Header
         settings={settings}
         onLanguageChange={handleLanguageChange}
-        tokenGapMs={tokenGapMs}
-        onTokenGapChange={handleTokenGapChange}
-        wordGapMs={wordGapMs}
-        onWordGapChange={handleWordGapChange}
-        phoneWordGapMs={phoneWordGapMs}
-        onPhoneWordGapChange={handlePhoneWordGapChange}
-        dateWordGapMs={dateWordGapMs}
-        onDateWordGapChange={handleDateWordGapChange}
-        timeWordGapMs={timeWordGapMs}
-        onTimeWordGapChange={handleTimeWordGapChange}
-        canEditAudioTiming={screen === 'setup'}
+        canEditStorage={screen === 'setup'}
         onStorageCleared={handleStorageCleared}
       />
 

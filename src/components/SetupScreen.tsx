@@ -11,6 +11,7 @@ import {
 import { VoiceConfig } from '../types/language';
 import { getLanguage } from '../languages';
 import { audioPlayer } from '../utils/audioPlayer';
+import { SPEED_RANGES, SPEED_STEP, getDifficultySpeed, setDifficultySpeed } from '../utils/difficultySpeed';
 import { useModelProgress } from '../hooks/useModelProgress';
 import { ModelLoadingBar } from './ModelLoadingBar';
 import { Hash, Phone, Calendar, Clock, Play, Eye, EyeOff, Volume2, Square } from 'lucide-react';
@@ -38,7 +39,13 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
   const [loadError, setLoadError] = useState<string | null>(null);
   const [elapsedMs, setElapsedMs] = useState(0);
   const [loadDurationMs, setLoadDurationMs] = useState<number | null>(null);
+  const [speeds, setSpeeds] = useState<Record<DifficultyId, number>>(() => ({
+    easy: getDifficultySpeed('easy'),
+    medium: getDifficultySpeed('medium'),
+    hard: getDifficultySpeed('hard'),
+  }));
   const [testText, setTestText] = useState(TEST_TEXT);
+  const [speakSource, setSpeakSource] = useState<'voice' | 'difficulty'>('voice');
   const [speakState, setSpeakState] = useState<'idle' | 'synthesizing' | 'playing'>('idle');
   const [testError, setTestError] = useState<string | null>(null);
   const { progress, speed, status, onProgress, reset } = useModelProgress();
@@ -102,21 +109,47 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
     ? loading ? `${(elapsedMs / 1000).toFixed(1)} s…` : '—'
     : loadDurationMs < 1000 ? `${Math.round(loadDurationMs)} ms` : `${(loadDurationMs / 1000).toFixed(2)} s`;
 
-  const handleSpeak = async () => {
-    if (speakState === 'playing') {
+  const handleSpeak = async (source: 'voice' | 'difficulty') => {
+    if (speakState === 'playing' && speakSource === source) {
       audioPlayer.stop();
       setSpeakState('idle');
       return;
     }
+    setSpeakSource(source);
     setTestError(null);
     setSpeakState('synthesizing');
+    const speed = source === 'difficulty' ? speeds[settings.difficulty] : 1;
     try {
-      await audioPlayer.speakText(settings.language, settings.voice, testText, () => setSpeakState('idle'));
+      await audioPlayer.speakText(settings.language, settings.voice, testText, speed, () => setSpeakState('idle'));
       setSpeakState((prev) => (prev === 'synthesizing' ? 'playing' : prev));
     } catch (err) {
       setTestError(err instanceof Error ? err.message : String(err));
       setSpeakState('idle');
     }
+  };
+
+  const renderSpeakButton = (source: 'voice' | 'difficulty') => {
+    const active = speakSource === source ? speakState : 'idle';
+    const busyElsewhere = speakState !== 'idle' && speakSource !== source;
+    const label =
+      source === 'difficulty'
+        ? `Speak at ${DIFFICULTIES[settings.difficulty].name} speed (${speeds[settings.difficulty].toFixed(2)}x)`
+        : 'Speak';
+    return (
+      <button
+        type="button"
+        onClick={() => void handleSpeak(source)}
+        disabled={loading || active === 'synthesizing' || busyElsewhere || (active === 'idle' && !testText.trim())}
+        className="px-3 py-1.5 rounded-lg text-xs font-medium bg-stone-900/90 border border-stone-700/70 text-stone-200 hover:bg-stone-800 disabled:opacity-50 disabled:cursor-not-allowed flex items-center space-x-1.5"
+      >
+        {active === 'playing' ? (
+          <Square className="w-3.5 h-3.5 text-amber-400" />
+        ) : (
+          <Volume2 className="w-3.5 h-3.5 text-amber-400" />
+        )}
+        <span>{active === 'synthesizing' ? 'Synthesizing…' : active === 'playing' ? 'Stop' : label}</span>
+      </button>
+    );
   };
 
   const handleTypeSelect = (type: NumberTypeId) => {
@@ -234,21 +267,7 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
               lang="zh"
               className="w-full bg-stone-900/90 border border-stone-700/70 rounded-xl p-3 text-sm text-stone-100 chinese-font focus:outline-none focus:border-red-500 resize-y"
             />
-            <button
-              type="button"
-              onClick={() => void handleSpeak()}
-              disabled={loading || speakState === 'synthesizing' || (speakState === 'idle' && !testText.trim())}
-              className="px-3 py-1.5 rounded-lg text-xs font-medium bg-stone-900/90 border border-stone-700/70 text-stone-200 hover:bg-stone-800 disabled:opacity-50 disabled:cursor-not-allowed flex items-center space-x-1.5"
-            >
-              {speakState === 'playing' ? (
-                <Square className="w-3.5 h-3.5 text-amber-400" />
-              ) : (
-                <Volume2 className="w-3.5 h-3.5 text-amber-400" />
-              )}
-              <span>
-                {speakState === 'synthesizing' ? 'Synthesizing…' : speakState === 'playing' ? 'Stop' : 'Speak'}
-              </span>
-            </button>
+            {renderSpeakButton('voice')}
             {testError && <p role="alert" className="text-xs text-red-400">{testError}</p>}
           </>
         )}
@@ -281,7 +300,7 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
                 <div className="flex items-center justify-between mb-2">
                   <span className="font-bold text-stone-100">{conf.name}</span>
                   <span className="text-xs px-2 py-0.5 rounded font-mono font-semibold bg-stone-800 text-amber-300 border border-stone-700">
-                    {conf.speed}x speed
+                    {speeds[diffId]}x speed
                   </span>
                 </div>
 
@@ -301,6 +320,40 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
               </button>
             );
           })}
+        </div>
+
+        <div className="space-y-3 border-t border-stone-700/60 pt-4">
+          <p className="text-xs text-stone-400">Voice speed per difficulty (pitch is preserved).</p>
+          {(Object.keys(DIFFICULTIES) as DifficultyId[]).map((diffId) => {
+            const range = SPEED_RANGES[diffId];
+            return (
+              <div key={diffId} className="flex items-center gap-3 text-xs">
+                <span className="w-16 text-stone-300 font-medium">{DIFFICULTIES[diffId].name}</span>
+                <input
+                  type="range"
+                  min={range.min}
+                  max={range.max}
+                  step={SPEED_STEP}
+                  value={speeds[diffId]}
+                  aria-label={`${DIFFICULTIES[diffId].name} voice speed`}
+                  onChange={(e) =>
+                    setSpeeds((prev) => ({ ...prev, [diffId]: setDifficultySpeed(diffId, Number(e.target.value)) }))
+                  }
+                  className="flex-1 accent-amber-500 cursor-pointer"
+                />
+                <span className="w-14 text-right font-mono font-semibold text-amber-400">{speeds[diffId].toFixed(2)}x</span>
+                <span className="hidden sm:inline w-24 text-right text-[10px] text-stone-500 font-mono">
+                  {range.min}–{range.max}x
+                </span>
+              </div>
+            );
+          })}
+          {usesPiper && (
+            <div className="pt-1 flex items-center gap-3">
+              {renderSpeakButton('difficulty')}
+              <span className="text-[11px] text-stone-500">Uses the text from the Voice section.</span>
+            </div>
+          )}
         </div>
       </div>
 
