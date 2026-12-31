@@ -7,9 +7,10 @@ export class TextToSpeech {
     size?: string;
     voice?: string;
     speed?: number;
+    language?: string;
     onProgress?: (info: ProgressInfo) => void;
   });
   load(): Promise<void>;
-  speakStream(text: string, options?: { voice?: string; speed?: number }): AsyncGenerator<SpeakChunk>;
+  speakStream(text: string, options?: { voice?: string; speed?: number; language?: string }): AsyncGenerator<SpeakChunk>;
   dispose(): void;
 }

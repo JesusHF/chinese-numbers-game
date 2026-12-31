@@ -3,16 +3,14 @@
 Generate and precision-trim natural language number audio assets.
 
 - Chinese (zh): Qwen3-TTS CustomVoice via mlx-audio (local Apple Silicon GPU)
-- Japanese (ja): edge-tts
 
 Outputs are written to public/audio/<language>/<voice>/ so each language can
 provide its own voices and token sets without changing the audio player.
 
 Usage:
     python3 scripts/generate_audio.py                 # all languages and voices
-    python3 scripts/generate_audio.py --lang ja       # Japanese voices only
     python3 scripts/generate_audio.py --lang zh --voice serena
-    python3 scripts/generate_audio.py --config custom.json --lang ja
+    python3 scripts/generate_audio.py --config custom.json --lang zh
 """
 
 import argparse
@@ -119,54 +117,6 @@ def write_pcm16_wav(wav_path, audio_samples, sample_rate):
     with wave.open(wav_path, "wb") as out_w:
         out_w.setparams((1, 2, int(sample_rate), len(pcm), "NONE", "not compressed"))
         out_w.writeframes(pcm.tobytes())
-
-
-async def generate_edge_tts_voice_assets(language, voice_conf, tokens, temp_dir, only_keys=None):
-    import edge_tts
-
-    voice_id = voice_conf["id"]
-    tts_voice = voice_conf["tts_voice"]
-    output_dir = os.path.join(AUDIO_BASE_DIR, language, voice_id)
-    os.makedirs(output_dir, exist_ok=True)
-
-    manifest_path = os.path.join(output_dir, "manifest.json")
-    existing_by_key = {}
-    if only_keys and os.path.exists(manifest_path):
-        with open(manifest_path, "r", encoding="utf-8") as f:
-            existing_by_key = {entry["key"]: entry for entry in json.load(f)}
-
-    manifest = []
-    print(f"\n--- {language}/{voice_id}: {voice_conf['name']} ({tts_voice}) ---")
-
-    for item in tokens:
-        key = item["key"]
-        char = item["char"]
-
-        if only_keys and key not in only_keys:
-            if key in existing_by_key:
-                manifest.append({"key": existing_by_key[key]["key"], "file": existing_by_key[key]["file"]})
-            continue
-
-        raw_mp3 = os.path.join(temp_dir, f"{language}_{voice_id}_{key}.mp3")
-        raw_wav = os.path.join(temp_dir, f"{language}_{voice_id}_{key}_raw.wav")
-        final_wav = os.path.join(output_dir, f"{key}.wav")
-
-        await edge_tts.Communicate(char, tts_voice).save(raw_mp3)
-
-        subprocess.run([
-            "afconvert", "-f", "WAVE", "-d", "LEI16@24000", "-c", "1",
-            raw_mp3, raw_wav,
-        ], check=True)
-
-        duration = trim_and_fade_audio(raw_wav, final_wav)
-        manifest.append(build_manifest_entry(item))
-        print(f"  ✓ [{language}/{voice_id}] {key:>9} ({item['pinyin']}) -> {duration:.3f}s")
-
-        for temp_file in (raw_mp3, raw_wav):
-            if os.path.exists(temp_file):
-                os.remove(temp_file)
-
-    write_manifest(output_dir, manifest)
 
 
 def generate_qwen3_voice_assets(language, voice_conf, tokens, temp_dir, model, only_keys=None):
@@ -277,7 +227,7 @@ async def main():
     only_keys = {k.strip() for k in args.keys.split(",") if k.strip()} if args.keys else None
 
     if args.voice and args.lang == "all":
-        parser.error("--voice requires --lang zh or --lang ja")
+        parser.error("--voice requires a specific --lang")
 
     temp_dir = os.path.join(tempfile.gettempdir(), "language_neural_tmp")
     os.makedirs(temp_dir, exist_ok=True)
@@ -292,15 +242,13 @@ async def main():
                 continue
             if args.retrim:
                 retrim_voice_assets(lang_id, voice_conf, lang_conf["tokens"])
-            elif voice_conf["backend"] == "mlx_qwen3":
+            else:
                 if qwen3_model is None:
                     from mlx_audio.tts.utils import load_model
 
                     print(f"Loading Qwen3-TTS model: {args.qwen3_model} ...")
                     qwen3_model = load_model(args.qwen3_model)
                 generate_qwen3_voice_assets(lang_id, voice_conf, lang_conf["tokens"], temp_dir, qwen3_model, only_keys=only_keys)
-            else:
-                await generate_edge_tts_voice_assets(lang_id, voice_conf, lang_conf["tokens"], temp_dir, only_keys=only_keys)
 
     print("\nAll requested audio assets processed successfully!")
 

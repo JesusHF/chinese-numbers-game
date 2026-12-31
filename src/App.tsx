@@ -37,7 +37,7 @@ export const App: React.FC = () => {
   const [voiceEpoch, setVoiceEpoch] = useState(0);
 
   const handleStorageCleared = () => {
-    audioPlayer.resetPiper();
+    audioPlayer.resetTTS();
     setVoiceEpoch((n) => n + 1);
   };
 

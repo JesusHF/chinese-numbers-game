@@ -5,25 +5,27 @@ import { generateJapanesePhoneQuestion } from './phoneMode';
 import { generateJapaneseDateQuestion } from './dateMode';
 import { generateJapaneseTimeQuestion } from './timeMode';
 
+const SUPERTONIC_SIZE = '~200 MB (shared)';
+
 export const japaneseLanguage: LanguageDefinition = {
   id: 'ja',
   name: 'Japanese',
   nativeName: '日本語',
   flag: '🇯🇵',
-  defaultVoice: 'nanami',
+  ttsEngine: 'supertonic',
+  defaultVoice: 'st_f1',
+  // Supertonic 3 presets share one model; each voice only adds a ~50 KB style file.
   voices: {
-    nanami: {
-      id: 'nanami',
-      name: 'Nanami',
-      gender: 'Female',
-      avatar: '👩',
-    },
-    keita: {
-      id: 'keita',
-      name: 'Keita',
-      gender: 'Male',
-      avatar: '👨',
-    },
+    st_f1: { id: 'st_f1', name: 'Female 1', gender: 'Female', avatar: '👩', sizeLabel: SUPERTONIC_SIZE, sampleRate: 44100 },
+    st_f2: { id: 'st_f2', name: 'Female 2', gender: 'Female', avatar: '👩', sizeLabel: SUPERTONIC_SIZE, sampleRate: 44100 },
+    st_f3: { id: 'st_f3', name: 'Female 3', gender: 'Female', avatar: '👩', sizeLabel: SUPERTONIC_SIZE, sampleRate: 44100 },
+    st_f4: { id: 'st_f4', name: 'Female 4', gender: 'Female', avatar: '👩', sizeLabel: SUPERTONIC_SIZE, sampleRate: 44100 },
+    st_f5: { id: 'st_f5', name: 'Female 5', gender: 'Female', avatar: '👩', sizeLabel: SUPERTONIC_SIZE, sampleRate: 44100 },
+    st_m1: { id: 'st_m1', name: 'Male 1', gender: 'Male', avatar: '👨', sizeLabel: SUPERTONIC_SIZE, sampleRate: 44100 },
+    st_m2: { id: 'st_m2', name: 'Male 2', gender: 'Male', avatar: '👨', sizeLabel: SUPERTONIC_SIZE, sampleRate: 44100 },
+    st_m3: { id: 'st_m3', name: 'Male 3', gender: 'Male', avatar: '👨', sizeLabel: SUPERTONIC_SIZE, sampleRate: 44100 },
+    st_m4: { id: 'st_m4', name: 'Male 4', gender: 'Male', avatar: '👨', sizeLabel: SUPERTONIC_SIZE, sampleRate: 44100 },
+    st_m5: { id: 'st_m5', name: 'Male 5', gender: 'Male', avatar: '👨', sizeLabel: SUPERTONIC_SIZE, sampleRate: 44100 },
   },
   uiText: {
     title: 'Japanese Numbers Game',

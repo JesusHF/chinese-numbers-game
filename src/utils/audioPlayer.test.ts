@@ -15,6 +15,10 @@ import {
   MIN_WORD_GAP_MS,
   TOKEN_GAP_STEPS,
 } from './audioPlayer';
+import type { LanguageId } from '../types/language';
+
+// Language without live TTS, which plays pre-rendered per-token audio.
+const PRERENDERED = 'xx' as LanguageId;
 
 function createMockPlayer(durations: Record<string, number>) {
   const scheduled: Array<{ token: string; startTime: number }> = [];
@@ -54,8 +58,8 @@ function createMockPlayer(durations: Record<string, number>) {
     preloadedVoices: Set<string>;
   };
   internals.ctx = mockCtx;
-  internals.voiceCaches.set('ja/nanami', cache);
-  internals.preloadedVoices.add('ja/nanami');
+  internals.voiceCaches.set(`${PRERENDERED}/nanami`, cache);
+  internals.preloadedVoices.add(`${PRERENDERED}/nanami`);
 
   return { player, scheduled };
 }
@@ -77,7 +81,7 @@ describe('AudioPlayer.playTokens', () => {
       '10': 0.25,
     });
 
-    await player.playTokens(['6', '10'], 1.0, 'ja', 'nanami', undefined, 0);
+    await player.playTokens(['6', '10'], 1.0, PRERENDERED, 'nanami', undefined, 0);
     player.stop();
 
     expect(scheduled).toHaveLength(2);
@@ -93,7 +97,7 @@ describe('AudioPlayer.playTokens', () => {
     });
 
     // 200ms gap at 2.0x speed = 0.1s per gap; explicit { pause: 150 } at 2.0x = 0.075s
-    await player.playTokens(['10', 'gatsu', { pause: 150 }, '5'], 2.0, 'ja', 'nanami', undefined, 200);
+    await player.playTokens(['10', 'gatsu', { pause: 150 }, '5'], 2.0, PRERENDERED, 'nanami', undefined, 200);
     player.stop();
 
     expect(scheduled).toHaveLength(3);
@@ -131,8 +135,8 @@ describe('AudioPlayer.playTokens', () => {
     expect(player.getTokenGapMs('ja')).toBe(0);
     expect(player.getTokenGapMs('zh')).toBe(5);
 
-    // Without explicit tokenGapMs, Japanese plays consecutive counter tokens with 0ms gap
-    await player.playTokens(['6', '10'], 1.0, 'ja', 'nanami');
+    player.setTokenGapMs(0, PRERENDERED);
+    await player.playTokens(['6', '10'], 1.0, PRERENDERED, 'nanami');
     player.stop();
     expect(scheduled).toHaveLength(2);
     expect(scheduled[0].startTime).toBeCloseTo(1.05, 5);
@@ -156,7 +160,7 @@ describe('AudioPlayer.playTokens', () => {
 
     // 4321 in Japanese: ['4', '1000', '300', '2', '10', '1']
     // tokenGapMs = 50ms (0.05s) before '1000' and '10'; wordGapMs = 300ms (0.3s) before '300', '2', '1'
-    await player.playTokens(['4', '1000', '300', '2', '10', '1'], 1.0, 'ja', 'nanami', undefined, 50, 300);
+    await player.playTokens(['4', '1000', '300', '2', '10', '1'], 1.0, PRERENDERED, 'nanami', undefined, 50, 300);
     player.stop();
 
     expect(scheduled).toHaveLength(6);
@@ -197,7 +201,7 @@ describe('phoneWordGapMs', () => {
     expect(player.setPhoneWordGapMs(150)).toBe(150);
 
     // At 1.2x (hard): 150ms / 1.2 = 125ms (0.125s), token '1' duration 0.2 / 1.2
-    await player.playTokens(['1', '2'], 1.2, 'ja', 'nanami', undefined, undefined, player.getPhoneWordGapMs());
+    await player.playTokens(['1', '2'], 1.2, PRERENDERED, 'nanami', undefined, undefined, player.getPhoneWordGapMs());
     player.stop();
     expect(scheduled[1].startTime - scheduled[0].startTime).toBeCloseTo(0.2 / 1.2 + 0.15 / 1.2, 5);
   });
@@ -227,7 +231,7 @@ describe('dateWordGapMs and getWordGapForNumberType', () => {
       'hao': 0.2,
     });
 
-    await player.playTokens(['1', 'yue', '10', 'hao'], 1.0, 'ja', 'nanami', undefined, 5, 250);
+    await player.playTokens(['1', 'yue', '10', 'hao'], 1.0, PRERENDERED, 'nanami', undefined, 5, 250);
     player.stop();
 
     expect(scheduled).toHaveLength(4);

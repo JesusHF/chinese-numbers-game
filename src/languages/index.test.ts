@@ -18,7 +18,7 @@ describe('language registry', () => {
   it('registers Chinese and Japanese with their own voices and generators', () => {
     expect(Object.keys(LANGUAGES)).toEqual(['zh', 'ja']);
     expect(Object.keys(getLanguage('zh').voices)).toEqual(['zh_CN-chaowen-medium', 'zh_CN-huayan-medium', 'zh_CN-huayan-x_low', 'zh_CN-xiao_ya-medium']);
-    expect(Object.keys(getLanguage('ja').voices)).toEqual(['nanami', 'keita']);
+    expect(Object.keys(getLanguage('ja').voices)).toEqual(['st_f1', 'st_f2', 'st_f3', 'st_f4', 'st_f5', 'st_m1', 'st_m2', 'st_m3', 'st_m4', 'st_m5']);
   });
 
   it('delegates question generation to the active language', () => {
@@ -30,7 +30,7 @@ describe('language registry', () => {
     const jaQuestion = generateQuestion({
       ...baseSettings,
       language: 'ja',
-      voice: 'nanami',
+      voice: 'st_f1',
     });
     expect(jaQuestion.hanzi).toContain('ゼロ');
     expect(getLanguage('ja').generateQuestion(baseSettings).id).toContain('ja-');

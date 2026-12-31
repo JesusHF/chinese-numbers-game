@@ -15,13 +15,10 @@ An interactive web-based listening practice game for Mandarin Chinese and Japane
     - **Medium**: `1.0x` speed + **strict audio-only** (zero visual clues).
     - **Hard**: `1.2x` speed + **strict audio-only** (fast speech).
   - **Number Range**: Dual dropdowns (Min: `0` to `1,000,000`, Max: `9` to `9,999,999`) with smart defaults per difficulty.
-- **Live Chinese voices (Piper)**:
-  - Four Mandarin Piper voices run in the browser (`runonweb`, WASM, Web Worker) and are downloaded on first use (~21–63 MB) with a progress bar and MB/s readout.
-  - Voices are cached in Cache Storage; the storage button in the header lists them and lets you delete one or all. Note: `runonweb` is installed from `../runonweb.ai/packages/runonweb` until a release with Piper is published.
-- **Pre-cached Zero-Latency Audio** (Japanese):
-  - Sample-accurate, silence-trimmed 24kHz WAV files stored per language and voice under `public/audio/<lang>/<voice>/` and preloaded into browser memory.
-  - Frame-perfect Web Audio API scheduling with playback rate adjustment.
-  - Automatic playback upon question presentation + `[Space]` replay shortcut.
+- **Live in-browser voices** (`runonweb`, Web Worker, downloaded on first use with a progress bar and MB/s readout):
+  - **Chinese — Piper**: four Mandarin voices (WASM, ~21–63 MB each).
+  - **Japanese — [Supertonic 3](https://huggingface.co/Supertone/supertonic-3)**: ten preset voices (5 female, 5 male) sharing one ~200 MB model (WebGPU, WASM fallback, 44.1 kHz).
+  - Models are cached in Cache Storage; the storage button in the header lists them and lets you delete one or all. Note: `runonweb` is installed from `../runonweb.ai/packages/runonweb` until a release with Piper is published.
 - **Detailed Feedback & Review**:
   - Instant check with Hanzi, tone-marked Pinyin, and structural breakdowns.
   - Results summary screen with replay for every attempted number.
@@ -53,7 +50,7 @@ Open `http://localhost:5173` in your browser.
 - `npm run test`: Runs unit tests via Vitest.
 - `python3 scripts/generate_audio.py`: Regenerates audio and silence-trims it into `public/audio/<lang>/<voice>/`.
   - Chinese (`--lang zh`) uses local **Qwen3-TTS** via `mlx-audio` (Apple Silicon, Python 3.10+, e.g. `.venv-tts/bin/python scripts/generate_audio.py --lang zh`).
-  - Japanese (`--lang ja`) uses `edge-tts` (requires `pip install edge-tts` and internet). Use `--voice <id>` to limit generation to a single voice.
+  - Use `--voice <id>` to limit generation to a single voice.
 
 ## License
 

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { concatFloat32, trimSilence } from './piperTTS';
+import { concatFloat32, trimSilence } from './tts';
 
 describe('trimSilence', () => {
   it('removes leading/trailing silence keeping padding', () => {
@@ -27,5 +27,10 @@ describe('tokensToText', () => {
   it('maps tokens to Chinese and turns pauses into commas', () => {
     expect(tokensToText(['5', '100', '2', '10', '3'])).toBe('五百二十三');
     expect(tokensToText(['yao', '3', { pause: 180 }, '8', { pause: 180 }])).toBe('幺三，八');
+  });
+
+  it('maps tokens to Japanese kana and turns pauses into commas', () => {
+    expect(tokensToText(['5', '100', '2', '10', '3'], 'ja')).toBe('ごひゃくにじゅうさん');
+    expect(tokensToText(['7_shichi', 'gatsu', { pause: 180 }, '3', 'nichi', { pause: 180 }], 'ja')).toBe('しちがつ、さんにち');
   });
 });

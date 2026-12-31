@@ -2,6 +2,9 @@ import type { GameSettings, Question } from './game';
 
 export type LanguageId = 'zh' | 'ja';
 
+/** Browser TTS engine used for a language (runs in the TTS Web Worker). */
+export type TTSEngine = 'piper' | 'supertonic';
+
 export interface VoiceConfig {
   id: string;
   name: string;
@@ -32,6 +35,8 @@ export interface LanguageDefinition {
   name: string;
   nativeName: string;
   flag: string;
+  /** Engine that synthesizes this language's voices. */
+  ttsEngine: TTSEngine;
   defaultVoice: string;
   voices: Record<string, VoiceConfig>;
   uiText: LanguageUIText;

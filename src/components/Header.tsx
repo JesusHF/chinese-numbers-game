@@ -62,7 +62,7 @@ export const Header: React.FC<HeaderProps> = ({
             })}
           </select>
 
-          {settings.language === 'zh' && canEditStorage && (
+          {canEditStorage && (
             <StorageMenu onCleared={onStorageCleared} />
           )}
         </div>

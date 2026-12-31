@@ -1,10 +1,15 @@
-import { LanguageId } from '../types/language';
+import { LanguageId, TTSEngine } from '../types/language';
 import { NumberTypeId } from '../types/game';
 import type { ProgressInfo } from 'runonweb/core';
 import { ZH_TOKEN_TEXT } from '../languages/zh/tokens';
-import { piper, trimSilence } from './piperTTS';
+import { JA_TOKEN_TEXT } from '../languages/ja/tokens';
+import { LANGUAGES } from '../languages';
+import { tts, trimSilence } from './tts';
 
-const PIPER_LANGUAGES: ReadonlySet<LanguageId> = new Set<LanguageId>(['zh']);
+/** Engine that synthesizes `languageId` live, or undefined for languages with pre-rendered WAVs. */
+function ttsEngineFor(languageId: LanguageId): TTSEngine | undefined {
+  return LANGUAGES[languageId]?.ttsEngine;
+}
 
 export const DEFAULT_TOKEN_GAP_MS = 5;
 export const DEFAULT_TOKEN_GAP_MS_BY_LANGUAGE: Record<LanguageId, number> = {
@@ -96,13 +101,19 @@ function loadStoredMs(key: string, clamp: (v: number) => number, fallback: numbe
   }
 }
 
-/** Chinese text spoken for a token sequence; pauses become commas so Piper breathes there. */
-export function tokensToText(tokens: (string | { pause: number })[]): string {
+const TOKEN_TEXT: Record<LanguageId, { text: Record<string, string>; pause: string }> = {
+  zh: { text: ZH_TOKEN_TEXT, pause: '，' },
+  ja: { text: JA_TOKEN_TEXT, pause: '、' },
+};
+
+/** Text spoken for a token sequence; pauses become commas so the TTS engine breathes there. */
+export function tokensToText(tokens: (string | { pause: number })[], languageId: LanguageId = 'zh'): string {
+  const { text, pause } = TOKEN_TEXT[languageId];
   return tokens
-    .map((t) => (typeof t === 'string' ? ZH_TOKEN_TEXT[t] ?? '' : '，'))
+    .map((t) => (typeof t === 'string' ? text[t] ?? '' : pause))
     .join('')
-    .replace(/，+/g, '，')
-    .replace(/^，|，$/g, '');
+    .replace(new RegExp(`${pause}+`, 'g'), pause)
+    .replace(new RegExp(`^${pause}|${pause}$`, 'g'), '');
 }
 
 export class AudioPlayer {
@@ -111,8 +122,8 @@ export class AudioPlayer {
   private voiceCaches: Map<string, Map<string, AudioBuffer>> = new Map();
   private preloadedVoices: Set<string> = new Set();
   private pendingLoads: Map<string, Promise<void>> = new Map();
-  // Piper output: `${languageId}/${voiceId}@${speed}` -> (token key or phrase text -> AudioBuffer)
-  private piperBuffers: Map<string, Map<string, AudioBuffer>> = new Map();
+  // Live TTS output: `${languageId}/${voiceId}@${speed}` -> (token key or phrase text -> AudioBuffer)
+  private ttsBuffers: Map<string, Map<string, AudioBuffer>> = new Map();
   private playRequestId = 0;
   private activeSources: AudioBufferSourceNode[] = [];
   private isPlaying: boolean = false;
@@ -229,8 +240,8 @@ export class AudioPlayer {
   }
 
   /**
-   * Loads a voice. Chinese voices are Piper models downloaded on first use (errors are thrown,
-   * progress is reported); other languages use pre-rendered WAV files.
+   * Loads a voice. Live TTS voices (Piper for zh, Supertonic for ja) are models downloaded on first
+   * use (errors are thrown, progress is reported); other languages use pre-rendered WAV files.
    */
   public async preloadVoice(
     languageId: LanguageId,
@@ -241,10 +252,11 @@ export class AudioPlayer {
     if (this.preloadedVoices.has(cacheKey)) return;
     await this.init();
 
-    if (PIPER_LANGUAGES.has(languageId)) {
+    const engine = ttsEngineFor(languageId);
+    if (engine) {
       let pending = this.pendingLoads.get(cacheKey);
       if (!pending) {
-        pending = this.loadPiperVoice(cacheKey, voiceId, onProgress).finally(() => {
+        pending = this.loadTTSVoice(engine, languageId, cacheKey, voiceId, onProgress).finally(() => {
           this.pendingLoads.delete(cacheKey);
         });
         this.pendingLoads.set(cacheKey, pending);
@@ -286,17 +298,20 @@ export class AudioPlayer {
     }
   }
 
-  private async loadPiperVoice(
+  private async loadTTSVoice(
+    engine: TTSEngine,
+    languageId: LanguageId,
     cacheKey: string,
     voiceId: string,
     onProgress?: (info: ProgressInfo) => void
   ): Promise<void> {
-    await piper.load(voiceId, onProgress);
+    await tts.load(engine, voiceId, languageId, onProgress);
     this.preloadedVoices.add(cacheKey);
   }
 
-  /** Synthesizes `text` at `speed` (pitch-preserving: Piper changes the phoneme length) and caches it. */
+  /** Synthesizes `text` at `speed` (pitch-preserving: the engine changes the phoneme length) and caches it. */
   private async synthesize(
+    engine: TTSEngine,
     languageId: LanguageId,
     voiceId: string,
     text: string,
@@ -306,14 +321,14 @@ export class AudioPlayer {
     const ctx = this.ctx;
     if (!ctx) return null;
     const cacheKey = `${languageId}/${voiceId}@${speed}`;
-    let cache = this.piperBuffers.get(cacheKey);
+    let cache = this.ttsBuffers.get(cacheKey);
     if (!cache) {
       cache = new Map();
-      this.piperBuffers.set(cacheKey, cache);
+      this.ttsBuffers.set(cacheKey, cache);
     }
     const cached = cache.get(text);
     if (cached) return cached;
-    const { samples, samplingRate } = await piper.speak(text, voiceId, speed);
+    const { samples, samplingRate } = await tts.speak(engine, text, voiceId, languageId, speed);
     const pcm = trim ? trimSilence(samples, samplingRate) : samples;
     if (pcm.length === 0) return null;
     const buffer = ctx.createBuffer(1, pcm.length, samplingRate);
@@ -322,13 +337,14 @@ export class AudioPlayer {
     return buffer;
   }
 
-  /** Synthesizes `text` live with a Piper voice and plays it (Piper languages only). */
+  /** Synthesizes `text` live with the language's TTS engine and plays it (live TTS languages only). */
   public async speakText(languageId: LanguageId, voiceId: string, text: string, speed: number = 1, onEnded?: () => void): Promise<void> {
-    if (!PIPER_LANGUAGES.has(languageId)) throw new Error('Live synthesis is not available for this language');
+    const engine = ttsEngineFor(languageId);
+    if (!engine) throw new Error('Live synthesis is not available for this language');
     await this.preloadVoice(languageId, voiceId);
     const ctx = this.ctx;
     if (!ctx) return;
-    const { samples, samplingRate } = await piper.speak(text, voiceId, speed);
+    const { samples, samplingRate } = await tts.speak(engine, text, voiceId, languageId, speed);
     this.stop();
     const buffer = ctx.createBuffer(1, samples.length, samplingRate);
     buffer.copyToChannel(samples as Float32Array<ArrayBuffer>, 0);
@@ -349,17 +365,17 @@ export class AudioPlayer {
     return this.preloadedVoices.has(`${languageId}/${voiceId}`);
   }
 
-  /** Drops all in-memory Piper state (call after cached voices are deleted). */
-  public resetPiper(): void {
-    piper.dispose();
+  /** Drops all in-memory TTS state (call after cached voices are deleted). */
+  public resetTTS(): void {
+    tts.dispose();
     for (const key of [...this.preloadedVoices]) {
-      if (PIPER_LANGUAGES.has(key.split('/')[0] as LanguageId)) {
+      if (ttsEngineFor(key.split('/')[0] as LanguageId)) {
         this.preloadedVoices.delete(key);
         this.voiceCaches.delete(key);
       }
     }
-    for (const key of [...this.piperBuffers.keys()]) {
-      if (PIPER_LANGUAGES.has(key.split('/')[0] as LanguageId)) this.piperBuffers.delete(key);
+    for (const key of [...this.ttsBuffers.keys()]) {
+      if (ttsEngineFor(key.split('/')[0] as LanguageId)) this.ttsBuffers.delete(key);
     }
   }
 
@@ -402,11 +418,12 @@ export class AudioPlayer {
 
     if (!this.ctx) return;
 
-    const isPiper = PIPER_LANGUAGES.has(languageId);
+    const engine = ttsEngineFor(languageId);
+    const isLive = engine !== undefined;
     let cache = this.voiceCaches.get(cacheKey);
-    if (isPiper) {
+    if (engine) {
       try {
-        const buffer = await this.synthesize(languageId, voiceId, tokensToText(tokens), speed, true);
+        const buffer = await this.synthesize(engine, languageId, voiceId, tokensToText(tokens, languageId), speed, true);
         if (requestId !== this.playRequestId || !buffer || !this.ctx) return;
         this.playPhrase(buffer, onEnded);
         return;
@@ -442,14 +459,14 @@ export class AudioPlayer {
 
       const source = this.ctx.createBufferSource();
       source.buffer = buffer;
-      // Piper audio is already generated at the target speed; resampling would shift the pitch.
-      source.playbackRate.value = isPiper ? 1 : speed;
+      // Live TTS audio is already generated at the target speed; resampling would shift the pitch.
+      source.playbackRate.value = isLive ? 1 : speed;
       source.connect(this.ctx.destination);
 
       source.start(currentTime);
       this.activeSources.push(source);
 
-      const duration = buffer.duration / (isPiper ? 1 : speed);
+      const duration = buffer.duration / (isLive ? 1 : speed);
       currentTime += duration;
 
       // Apply tokenGapSec before counters/units (within a word), and wordGapSec between separate words (including after unit tokens)

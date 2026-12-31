@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { HardDrive } from 'lucide-react';
 import { clearAllModelCache, formatBytes, hasCachedModels, storageEstimate } from 'runonweb/core';
 import { getLanguage } from '../languages';
-import { CachedVoice, deleteVoice, listCachedVoices } from '../utils/piperStorage';
+import { CachedVoice, deleteVoice, listCachedVoices, SUPERTONIC_STORAGE_ID } from '../utils/voiceStorage';
 
 interface StorageMenuProps {
   /** Called after cached voices were deleted so the app can drop its in-memory engine. */
@@ -17,7 +17,10 @@ export const StorageMenu: React.FC<StorageMenuProps> = ({ onCleared }) => {
   const [deleting, setDeleting] = useState<string | null>(null);
   const [armed, setArmed] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
-  const voiceNames = getLanguage('zh').voices;
+  const voiceNames: Record<string, { name: string }> = {
+    ...getLanguage('zh').voices,
+    [SUPERTONIC_STORAGE_ID]: { name: 'Supertonic 3 (Japanese voices)' },
+  };
 
   const refresh = useCallback(async () => {
     try {
@@ -61,10 +64,10 @@ export const StorageMenu: React.FC<StorageMenuProps> = ({ onCleared }) => {
     };
   }, [open]);
 
-  const handleDelete = async (id: string, urls: string[]) => {
+  const handleDelete = async (id: string, voice: CachedVoice) => {
     setDeleting(id);
     try {
-      await deleteVoice(urls);
+      await deleteVoice(voice);
       onCleared();
     } finally {
       setDeleting(null);
@@ -132,7 +135,7 @@ export const StorageMenu: React.FC<StorageMenuProps> = ({ onCleared }) => {
                   <button
                     type="button"
                     disabled={deleting !== null}
-                    onClick={() => void handleDelete(id, v.urls)}
+                    onClick={() => void handleDelete(id, v)}
                     className="px-2.5 py-1 rounded-lg text-xs bg-stone-800 text-stone-200 hover:bg-red-700 disabled:opacity-50"
                   >
                     {deleting === id ? 'Deleting…' : 'Delete'}

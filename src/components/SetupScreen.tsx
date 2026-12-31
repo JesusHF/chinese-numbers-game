@@ -8,7 +8,7 @@ import {
   RANGE_MAX_OPTIONS,
   DEFAULT_RANGES_BY_DIFFICULTY
 } from '../types/game';
-import { VoiceConfig } from '../types/language';
+import { LanguageId, TTSEngine, VoiceConfig } from '../types/language';
 import { getLanguage } from '../languages';
 import { audioPlayer } from '../utils/audioPlayer';
 import { SPEED_RANGES, SPEED_STEP, getDifficultySpeed, setDifficultySpeed } from '../utils/difficultySpeed';
@@ -16,7 +16,15 @@ import { useModelProgress } from '../hooks/useModelProgress';
 import { ModelLoadingBar } from './ModelLoadingBar';
 import { Hash, Phone, Calendar, Clock, Play, Eye, EyeOff, Volume2, Square } from 'lucide-react';
 
-const TEST_TEXT = '你好，欢迎使用浏览器语音合成。这段声音完全在你的设备上生成，不会上传任何数据。';
+const ENGINE_INFO: Record<TTSEngine, { name: string; runtime: string; bar: string }> = {
+  piper: { name: 'Piper', runtime: 'WASM', bar: 'WASM · Piper' },
+  supertonic: { name: 'Supertonic 3', runtime: 'WebGPU (WASM fallback)', bar: 'Supertonic 3' },
+};
+
+const TEST_TEXTS: Record<LanguageId, string> = {
+  zh: '你好，欢迎使用浏览器语音合成。这段声音完全在你的设备上生成，不会上传任何数据。',
+  ja: 'こんにちは、ブラウザ音声合成へようこそ。この音声はお使いの端末だけで生成され、データは送信されません。',
+};
 
 interface SetupScreenProps {
   settings: GameSettings;
@@ -34,7 +42,7 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
 }) => {
   const lang = getLanguage(settings.language);
   const voices = lang.voices;
-  const usesPiper = settings.language === 'zh';
+  const engineInfo = ENGINE_INFO[lang.ttsEngine];
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [elapsedMs, setElapsedMs] = useState(0);
@@ -44,7 +52,8 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
     medium: getDifficultySpeed('medium'),
     hard: getDifficultySpeed('hard'),
   }));
-  const [testText, setTestText] = useState(TEST_TEXT);
+  const [testTexts, setTestTexts] = useState<Record<LanguageId, string>>(TEST_TEXTS);
+  const testText = testTexts[settings.language];
   const [speakSource, setSpeakSource] = useState<'voice' | 'difficulty'>('voice');
   const [speakState, setSpeakState] = useState<'idle' | 'synthesizing' | 'playing'>('idle');
   const [testError, setTestError] = useState<string | null>(null);
@@ -55,9 +64,8 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
   const onUpdateRef = useRef(onUpdateSettings);
   onUpdateRef.current = onUpdateSettings;
 
-  // Downloads (or reads from cache) the selected Piper voice and prepares its tokens.
+  // Downloads (or reads from cache) the selected voice's TTS model and prepares it.
   useEffect(() => {
-    if (!usesPiper) return;
     let cancelled = false;
     const voiceId = settings.voice;
     const startedAt = performance.now();
@@ -95,7 +103,7 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
       window.clearInterval(timer);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [usesPiper, settings.language, settings.voice, voiceEpoch]);
+  }, [settings.language, settings.voice, voiceEpoch]);
 
   const activeVoice: VoiceConfig | undefined = voices[settings.voice];
   const preparing = status.startsWith('preparing');
@@ -245,32 +253,30 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
           })}
         </div>
 
-        {usesPiper && (
-          <>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1 text-xs bg-stone-900/70 border border-stone-700/60 rounded-xl p-3">
-              <div className="flex justify-between gap-2"><span className="text-stone-400">Status</span><span className={`font-semibold ${statusColor}`}>{statusLabel}</span></div>
-              <div className="flex justify-between gap-2"><span className="text-stone-400">Load time</span><span className="text-stone-200">{loadTimeLabel}</span></div>
-              <div className="flex justify-between gap-2"><span className="text-stone-400">Model</span><span className="text-stone-200">Piper · {settings.voice}</span></div>
-              <div className="flex justify-between gap-2"><span className="text-stone-400">Size</span><span className="text-stone-200">{activeVoice?.sizeLabel ?? '—'}</span></div>
-              <div className="flex justify-between gap-2"><span className="text-stone-400">Sample rate</span><span className="text-stone-200">{activeVoice?.sampleRate ? `${activeVoice.sampleRate / 1000} kHz` : '—'}</span></div>
-              <div className="flex justify-between gap-2"><span className="text-stone-400">Voices available</span><span className="text-stone-200">{Object.keys(voices).length}</span></div>
-              <div className="flex justify-between gap-2 sm:col-span-2"><span className="text-stone-400">Runtime</span><span className="text-stone-200">WASM · runs on your device · cached in browser storage</span></div>
-            </div>
+        <>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1 text-xs bg-stone-900/70 border border-stone-700/60 rounded-xl p-3">
+            <div className="flex justify-between gap-2"><span className="text-stone-400">Status</span><span className={`font-semibold ${statusColor}`}>{statusLabel}</span></div>
+            <div className="flex justify-between gap-2"><span className="text-stone-400">Load time</span><span className="text-stone-200">{loadTimeLabel}</span></div>
+            <div className="flex justify-between gap-2"><span className="text-stone-400">Model</span><span className="text-stone-200">{engineInfo.name} · {settings.voice}</span></div>
+            <div className="flex justify-between gap-2"><span className="text-stone-400">Size</span><span className="text-stone-200">{activeVoice?.sizeLabel ?? '—'}</span></div>
+            <div className="flex justify-between gap-2"><span className="text-stone-400">Sample rate</span><span className="text-stone-200">{activeVoice?.sampleRate ? `${activeVoice.sampleRate / 1000} kHz` : '—'}</span></div>
+            <div className="flex justify-between gap-2"><span className="text-stone-400">Voices available</span><span className="text-stone-200">{Object.keys(voices).length}</span></div>
+            <div className="flex justify-between gap-2 sm:col-span-2"><span className="text-stone-400">Runtime</span><span className="text-stone-200">{engineInfo.runtime} · runs on your device · cached in browser storage</span></div>
+          </div>
 
-            <ModelLoadingBar progress={loading ? progress : null} speed={speed} status={status} elapsedMs={elapsedMs} />
+          <ModelLoadingBar progress={loading ? progress : null} speed={speed} status={status} elapsedMs={elapsedMs} engineLabel={engineInfo.bar} />
 
-            <textarea
-              value={testText}
-              onChange={(e) => setTestText(e.target.value)}
-              rows={3}
-              aria-label="Text to synthesize"
-              lang="zh"
-              className="w-full bg-stone-900/90 border border-stone-700/70 rounded-xl p-3 text-sm text-stone-100 chinese-font focus:outline-none focus:border-red-500 resize-y"
-            />
-            {renderSpeakButton('voice')}
-            {testError && <p role="alert" className="text-xs text-red-400">{testError}</p>}
-          </>
-        )}
+          <textarea
+            value={testText}
+            onChange={(e) => setTestTexts((prev) => ({ ...prev, [settings.language]: e.target.value }))}
+            rows={3}
+            aria-label="Text to synthesize"
+            lang={settings.language}
+            className="w-full bg-stone-900/90 border border-stone-700/70 rounded-xl p-3 text-sm text-stone-100 chinese-font focus:outline-none focus:border-red-500 resize-y"
+          />
+          {renderSpeakButton('voice')}
+          {testError && <p role="alert" className="text-xs text-red-400">{testError}</p>}
+        </>
       </div>
 
       {/* 2. Difficulty Section (Speed & Visual Aid) */}
@@ -348,12 +354,10 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
               </div>
             );
           })}
-          {usesPiper && (
-            <div className="pt-1 flex items-center gap-3">
-              {renderSpeakButton('difficulty')}
-              <span className="text-[11px] text-stone-500">Uses the text from the Voice section.</span>
-            </div>
-          )}
+          <div className="pt-1 flex items-center gap-3">
+            {renderSpeakButton('difficulty')}
+            <span className="text-[11px] text-stone-500">Uses the text from the Voice section.</span>
+          </div>
         </div>
       </div>
 

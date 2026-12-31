@@ -10,6 +10,7 @@ export const chineseLanguage: LanguageDefinition = {
   name: 'Chinese',
   nativeName: '中文',
   flag: '🇨🇳',
+  ttsEngine: 'piper',
   defaultVoice: 'zh_CN-chaowen-medium',
   voices: {
     'zh_CN-chaowen-medium': { id: 'zh_CN-chaowen-medium', name: 'Chaowen', gender: 'Female', avatar: '👨', sizeLabel: '~63 MB', sampleRate: 22050 },

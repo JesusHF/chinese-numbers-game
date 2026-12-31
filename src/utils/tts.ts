@@ -1,7 +1,8 @@
 import type { ProgressInfo } from 'runonweb/core';
-import type { PiperWorkerIn, PiperWorkerOut } from '../workers/piper.worker';
+import type { TTSEngine } from '../types/language';
+import type { TTSWorkerIn, TTSWorkerOut } from '../workers/tts.worker';
 
-export interface PiperAudio {
+export interface TTSAudio {
   samples: Float32Array;
   samplingRate: number;
 }
@@ -32,10 +33,10 @@ export function trimSilence(
   return samples.slice(Math.max(0, start - pad), Math.min(samples.length, end + 1 + pad));
 }
 
-type Pending = { resolve: (r: PiperAudio) => void; reject: (e: Error) => void };
+type Pending = { resolve: (r: TTSAudio) => void; reject: (e: Error) => void };
 
-/** Main-thread wrapper around the Piper worker. The worker is created lazily and can be disposed. */
-export class PiperService {
+/** Main-thread wrapper around the TTS worker (Piper / Supertonic). The worker is created lazily and can be disposed. */
+export class TTSService {
   private worker: Worker | null = null;
   private nextId = 1;
   private pending = new Map<number, Pending>();
@@ -45,8 +46,8 @@ export class PiperService {
 
   private getWorker(): Worker {
     if (this.worker) return this.worker;
-    const worker = new Worker(new URL('../workers/piper.worker.ts', import.meta.url), { type: 'module' });
-    worker.onmessage = ({ data }: MessageEvent<PiperWorkerOut>) => {
+    const worker = new Worker(new URL('../workers/tts.worker.ts', import.meta.url), { type: 'module' });
+    worker.onmessage = ({ data }: MessageEvent<TTSWorkerOut>) => {
       if (data.type === 'progress') {
         this.onProgress?.(data.info);
       } else if (data.type === 'ready') {
@@ -67,7 +68,7 @@ export class PiperService {
         }
       }
     };
-    worker.onerror = (e) => this.failAll(new Error(e.message || 'Piper worker crashed'));
+    worker.onerror = (e) => this.failAll(new Error(e.message || 'TTS worker crashed'));
     this.worker = worker;
     return worker;
   }
@@ -81,30 +82,30 @@ export class PiperService {
   }
 
   /** Downloads (or reads from cache) the voice and initialises it. Loads are serialised. */
-  load(voice: string, onProgress?: (info: ProgressInfo) => void): Promise<void> {
+  load(engine: TTSEngine, voice: string, language: string, onProgress?: (info: ProgressInfo) => void): Promise<void> {
     const run = () =>
       new Promise<void>((resolve, reject) => {
         this.onProgress = onProgress;
         this.ready = { resolve, reject };
-        this.getWorker().postMessage({ type: 'load', voice } satisfies PiperWorkerIn);
+        this.getWorker().postMessage({ type: 'load', engine, voice, language } satisfies TTSWorkerIn);
       });
     const result = this.loadQueue.then(run, run);
     this.loadQueue = result.catch(() => undefined);
     return result;
   }
 
-  speak(text: string, voice: string, speed = 1): Promise<PiperAudio> {
+  speak(engine: TTSEngine, text: string, voice: string, language: string, speed = 1): Promise<TTSAudio> {
     const id = this.nextId++;
     return new Promise((resolve, reject) => {
       this.pending.set(id, { resolve, reject });
-      this.getWorker().postMessage({ type: 'speak', id, text, voice, speed } satisfies PiperWorkerIn);
+      this.getWorker().postMessage({ type: 'speak', id, engine, text, voice, language, speed } satisfies TTSWorkerIn);
     });
   }
 
   /** Drops the in-memory engine; the next load() recreates it. */
   dispose(): void {
-    this.failAll(new Error('Piper was disposed'));
+    this.failAll(new Error('TTS engine was disposed'));
   }
 }
 
-export const piper = new PiperService();
+export const tts = new TTSService();
