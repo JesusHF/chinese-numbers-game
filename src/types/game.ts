@@ -44,6 +44,8 @@ export interface NumberRange {
 export const RANGE_MIN_OPTIONS = [0, 10, 100, 1000, 10000, 1000000] as const;
 export const RANGE_MAX_OPTIONS = [9, 99, 999, 9999, 99999, 9999999] as const;
 
+export const QUESTION_COUNT_OPTIONS = [5, 10, 15, 20, 30] as const;
+
 export const DEFAULT_RANGES_BY_DIFFICULTY: Record<DifficultyId, NumberRange> = {
   easy: { min: 0, max: 99 },
   medium: { min: 10, max: 9999 },

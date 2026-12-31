@@ -5,6 +5,7 @@ import {
   DifficultyId,
   DIFFICULTIES,
   RANGE_MIN_OPTIONS,
+  QUESTION_COUNT_OPTIONS,
   RANGE_MAX_OPTIONS,
   DEFAULT_RANGES_BY_DIFFICULTY
 } from '../types/game';
@@ -369,6 +370,28 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
             <span>Select Number Type</span>
           </h2>
           <span className="text-xs text-stone-400">{lang.uiText.typeHint}</span>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="text-xs font-medium text-stone-300">Questions per game</span>
+          <div role="radiogroup" aria-label="Questions per game" className="flex gap-1.5">
+            {QUESTION_COUNT_OPTIONS.map((count) => (
+              <button
+                key={count}
+                type="button"
+                role="radio"
+                aria-checked={settings.totalQuestions === count}
+                onClick={() => onUpdateSettings({ ...settings, totalQuestions: count })}
+                className={`min-w-10 px-3 py-1.5 rounded-lg border text-sm font-mono font-semibold transition-colors ${
+                  settings.totalQuestions === count
+                    ? 'bg-red-950/40 border-red-500 text-red-300'
+                    : 'bg-stone-900/60 border-stone-700/50 text-stone-400 hover:border-stone-600'
+                }`}
+              >
+                {count}
+              </button>
+            ))}
+          </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3">

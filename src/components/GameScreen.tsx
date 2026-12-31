@@ -243,7 +243,7 @@ export const GameScreen: React.FC<GameScreenProps> = ({
                     : lang.uiText.inputPlaceholder
                 }
                 autoFocus
-                className="w-full text-center font-mono font-bold text-3xl py-4 bg-stone-900 border-2 border-stone-700 focus:border-red-500 rounded-2xl text-stone-100 placeholder:text-stone-600 focus:outline-none transition-colors"
+                className="w-full text-center font-mono font-bold text-3xl py-4 bg-stone-900 border-2 border-stone-700 focus:border-red-500 rounded-2xl text-stone-100 placeholder:text-stone-600 focus:placeholder:text-transparent focus:outline-none transition-colors"
               />
             </div>
 
