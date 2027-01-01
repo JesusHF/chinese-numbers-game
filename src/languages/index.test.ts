@@ -1,5 +1,5 @@
 import { describe, it, expect, spyOn, mock } from 'bun:test';
-import { generateQuestion, getLanguage, LANGUAGES } from './index';
+import { generateGameQuestions, generateQuestion, getLanguage, LANGUAGES } from './index';
 import { GameSettings } from '../types/game';
 
 const baseSettings: GameSettings = {
@@ -10,6 +10,7 @@ const baseSettings: GameSettings = {
   range: { min: 0, max: 99 },
   dateOptions: { includeYears: false },
   phoneOptions: { includeNo: true },
+  classicOptions: { roundedNumbers: false },
   timeOptions: { includeFen: true, useColloquial: true },
   totalQuestions: 1,
 };
@@ -36,5 +37,23 @@ describe('language registry', () => {
     expect(getLanguage('ja').generateQuestion(baseSettings).id).toContain('ja-');
 
     mock.restore();
+  });
+});
+
+describe('generateGameQuestions', () => {
+  it('never repeats an answer and spreads classic questions across digit lengths', () => {
+    for (let run = 0; run < 50; run++) {
+      const questions = generateGameQuestions({ ...baseSettings, range: { min: 0, max: 99999 }, totalQuestions: 10 });
+      const answers = questions.map((q) => q.expectedAnswer);
+      expect(new Set(answers).size).toBe(10);
+      for (let digits = 1; digits <= 5; digits++) {
+        expect(answers.filter((a) => a.length === digits).length).toBe(2);
+      }
+    }
+  });
+
+  it('stays unique when a digit band has fewer values than its share', () => {
+    const questions = generateGameQuestions({ ...baseSettings, range: { min: 0, max: 99 }, totalQuestions: 30 });
+    expect(new Set(questions.map((q) => q.expectedAnswer)).size).toBe(30);
   });
 });

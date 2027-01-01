@@ -1,4 +1,5 @@
 import { Question } from '../../types/game';
+import { pickClassicNumber } from '../../utils/classicNumber';
 
 const DIGIT_HANZI: Record<number, string> = {
   0: '零', 1: '一', 2: '二', 3: '三', 4: '四',
@@ -181,8 +182,6 @@ export function convertClassicNumber(num: number): Question {
   };
 }
 
-export function generateClassicQuestion(min: number, max: number): Question {
-  const range = Math.max(0, max - min + 1);
-  const randomNum = min + Math.floor(Math.random() * range);
-  return convertClassicNumber(randomNum);
+export function generateClassicQuestion(min: number, max: number, rounded = false): Question {
+  return convertClassicNumber(pickClassicNumber(min, max, rounded));
 }

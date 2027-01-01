@@ -46,7 +46,7 @@ export const japaneseLanguage: LanguageDefinition = {
 export function generateJapaneseQuestion(settings: GameSettings): Question {
   switch (settings.numberType) {
     case 'classic':
-      return generateJapaneseClassicQuestion(settings.range.min, settings.range.max);
+      return generateJapaneseClassicQuestion(settings.range.min, settings.range.max, settings.classicOptions.roundedNumbers);
     case 'phone': {
       const category = settings.difficulty === 'easy' ? 'short' : settings.difficulty === 'medium' ? 'landline' : 'mobile';
       return generateJapanesePhoneQuestion(category, settings.phoneOptions.includeNo);
@@ -56,6 +56,6 @@ export function generateJapaneseQuestion(settings: GameSettings): Question {
     case 'time':
       return generateJapaneseTimeQuestion(settings.timeOptions.useColloquial);
     default:
-      return generateJapaneseClassicQuestion(settings.range.min, settings.range.max);
+      return generateJapaneseClassicQuestion(settings.range.min, settings.range.max, settings.classicOptions.roundedNumbers);
   }
 }

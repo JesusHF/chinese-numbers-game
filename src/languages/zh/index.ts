@@ -37,7 +37,7 @@ export const chineseLanguage: LanguageDefinition = {
 export function generateChineseQuestion(settings: GameSettings): Question {
   switch (settings.numberType) {
     case 'classic':
-      return generateClassicQuestion(settings.range.min, settings.range.max);
+      return generateClassicQuestion(settings.range.min, settings.range.max, settings.classicOptions.roundedNumbers);
     case 'phone': {
       const category = settings.difficulty === 'easy' ? 'short' : settings.difficulty === 'medium' ? 'landline' : 'mobile';
       return generatePhoneQuestion(category);
@@ -47,6 +47,6 @@ export function generateChineseQuestion(settings: GameSettings): Question {
     case 'time':
       return generateTimeQuestion(settings.timeOptions.includeFen, settings.timeOptions.useColloquial);
     default:
-      return generateClassicQuestion(settings.range.min, settings.range.max);
+      return generateClassicQuestion(settings.range.min, settings.range.max, settings.classicOptions.roundedNumbers);
   }
 }

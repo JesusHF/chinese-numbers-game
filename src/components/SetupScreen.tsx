@@ -629,6 +629,29 @@ export const SetupScreen: React.FC<SetupScreenProps> = ({
               </select>
             </div>
           </div>
+
+          <div className="p-3 bg-stone-900/80 rounded-xl border border-stone-700/50 flex items-center justify-between gap-3">
+            <div className="space-y-0.5">
+              <span className="block text-xs text-stone-300">Rounded numbers</span>
+              <span className="block text-[11px] text-stone-500">
+                Practice common amounts, e.g. 12,182 → 12,000 · 12,700 → 12,500 · 12,900 → 13,000
+              </span>
+            </div>
+            <label className="flex items-center cursor-pointer space-x-2 shrink-0">
+              <input
+                type="checkbox"
+                checked={settings.classicOptions.roundedNumbers}
+                onChange={(e) =>
+                  onUpdateSettings({
+                    ...settings,
+                    classicOptions: { ...settings.classicOptions, roundedNumbers: e.target.checked },
+                  })
+                }
+                className="w-4 h-4 rounded text-red-600 focus:ring-red-500 border-stone-600 bg-stone-800"
+              />
+              <span className="text-xs font-medium text-stone-300">Rounded</span>
+            </label>
+          </div>
         </div>
       )}
 

@@ -82,6 +82,9 @@ export interface GameSettings {
   phoneOptions: {
     includeNo: boolean;
   };
+  classicOptions: {
+    roundedNumbers: boolean;
+  };
   timeOptions: {
     includeFen: boolean;
     useColloquial: boolean;

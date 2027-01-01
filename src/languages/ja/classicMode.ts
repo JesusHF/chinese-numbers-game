@@ -1,4 +1,5 @@
 import { Question } from '../../types/game';
+import { pickClassicNumber } from '../../utils/classicNumber';
 
 const JA_DIGIT_KANJI: Record<number, string> = {
   0: '零', 1: '一', 2: '二', 3: '三', 4: '四',
@@ -183,8 +184,6 @@ export function convertJapaneseClassicNumber(num: number): Question {
   };
 }
 
-export function generateJapaneseClassicQuestion(min: number, max: number): Question {
-  const range = Math.max(0, max - min + 1);
-  const randomNum = min + Math.floor(Math.random() * range);
-  return convertJapaneseClassicNumber(randomNum);
+export function generateJapaneseClassicQuestion(min: number, max: number, rounded = false): Question {
+  return convertJapaneseClassicNumber(pickClassicNumber(min, max, rounded));
 }

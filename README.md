@@ -15,6 +15,7 @@ An interactive web-based listening practice game for Mandarin Chinese and Japane
     - **Medium**: `1.0x` speed + **strict audio-only** (zero visual clues).
     - **Hard**: `1.2x` speed + **strict audio-only** (fast speech).
   - **Number Range**: Dual dropdowns (Min: `0` to `1,000,000`, Max: `9` to `9,999,999`) with smart defaults per difficulty.
+  - **Rounded Numbers**: Optional classic-mode toggle that rounds to common amounts (e.g. `12,182 → 12,000`, `12,700 → 12,500`, `12,900 → 13,000`).
 - **Live in-browser voices** (`runonweb`, Web Worker, downloaded on first use with a progress bar and MB/s readout):
   - **Chinese — Piper**: four Mandarin voices (WASM, ~21–63 MB each).
   - **Japanese — [Supertonic 3](https://huggingface.co/Supertone/supertonic-3)**: ten preset voices (5 female, 5 male) sharing one ~200 MB model (WebGPU, WASM fallback, 44.1 kHz).

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { GameSettings, Question, UserAnswerResult, DEFAULT_RANGES_BY_DIFFICULTY } from './types/game';
 import { LanguageId } from './types/language';
-import { getLanguage } from './languages';
+import { generateGameQuestions, getLanguage } from './languages';
 import { Header } from './components/Header';
 import { SetupScreen } from './components/SetupScreen';
 import { GameScreen } from './components/GameScreen';
@@ -23,6 +23,9 @@ export const App: React.FC = () => {
     },
     phoneOptions: {
       includeNo: true,
+    },
+    classicOptions: {
+      roundedNumbers: false,
     },
     timeOptions: {
       includeFen: true,
@@ -58,10 +61,7 @@ export const App: React.FC = () => {
   };
 
   const handleStartGame = () => {
-    const newQuestions: Question[] = [];
-    for (let i = 0; i < settings.totalQuestions; i++) {
-      newQuestions.push(getLanguage(settings.language).generateQuestion(settings));
-    }
+    const newQuestions = generateGameQuestions(settings);
 
     setQuestions(newQuestions);
     setCurrentQuestionIndex(0);
